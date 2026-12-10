@@ -75,3 +75,102 @@ test("staff can create a training session from the schedule", async ({
   await page.getByRole("button", { name: "Save Session" }).click();
   await expect(page.getByText("Training session created.")).toBeVisible();
 });
+
+test("signed-in home navigation keeps theme and sign-out on the main row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1800, height: 900 });
+  await signIn(page, "member");
+  await page.goto("/");
+
+  const brand = page.getByRole("link", { name: "Sports Club home" });
+  const theme = page.getByRole("button", { name: /Theme:/ });
+  const signOut = page.getByRole("button", { name: "Sign out" });
+  const [brandBox, themeBox, signOutBox] = await Promise.all([
+    brand.boundingBox(),
+    theme.boundingBox(),
+    signOut.boundingBox(),
+  ]);
+
+  expect(brandBox).not.toBeNull();
+  expect(themeBox).not.toBeNull();
+  expect(signOutBox).not.toBeNull();
+  expect(Math.abs(themeBox!.y - brandBox!.y)).toBeLessThan(4);
+  expect(Math.abs(signOutBox!.y - brandBox!.y)).toBeLessThan(4);
+});
+
+test("homepage opens on the cinematic club hero and preserves the main sections", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: /EVERY REP IS EARNED/ })).toBeVisible();
+  await expect(page.getByTestId("homepage-hero-video")).toBeVisible();
+  await expect(page.locator(".cinema-opening").getByRole("link", { name: "Explore memberships" })).toBeVisible();
+  await expect(page.locator(".cinema-opening").getByRole("link", { name: "Open club portal" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "More than a place to train." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choose a membership" })).toBeVisible();
+  await expect(page.getByTestId("tournament-list")).toBeVisible();
+});
+
+test("homepage scrubs its pinned video through the story and pauses for reduced motion", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const chapter = page.locator(".cinema-chapter");
+  const video = page.getByTestId("homepage-hero-video");
+  await expect(video.locator('source[type="video/webm"]')).toHaveAttribute(
+    "src",
+    "/videos/home-matchday.webm",
+  );
+  await expect(video.locator('source[type="video/mp4"]')).toHaveAttribute(
+    "src",
+    "/videos/home-matchday.mp4",
+  );
+  await expect
+    .poll(() => video.evaluate((element) => element.readyState))
+    .toBeGreaterThan(1);
+  await expect
+    .poll(() => video.evaluate((element) => element.currentSrc))
+    .toMatch(/\/videos\/home-matchday\.webm$/);
+  expect(await video.evaluate((element) => ({ paused: element.paused, muted: element.muted, playsInline: element.playsInline, ariaHidden: element.getAttribute("aria-hidden") }))).toEqual({ paused: true, muted: true, playsInline: true, ariaHidden: "true" });
+
+  const scrollDistance = await chapter.evaluate((element) => element.offsetHeight - innerHeight);
+  await page.evaluate((distance) => window.scrollTo({ top: distance / 2, behavior: "instant" }), scrollDistance);
+  await expect
+    .poll(() => chapter.getAttribute("data-stage"))
+    .toBe("numbers");
+  await expect
+    .poll(() => video.evaluate((element) => element.currentTime))
+    .toBeGreaterThan(2);
+  expect(await chapter.locator(".cinema-pin").evaluate((element) => element.getBoundingClientRect().top)).toBe(0);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => video.evaluate((element) => element.currentTime)).toBeCloseTo(1, 1);
+  expect(await video.evaluate((element) => element.paused)).toBe(true);
+  expect(await page.locator(".cinema-marquee-track").evaluate((element) => getComputedStyle(element).animationName)).toBe("none");
+  expect(await page.locator(".cinema-motion-toggle").isDisabled()).toBe(true);
+  await expect(page.locator(".cinema-stat-line strong").nth(2)).toHaveText("2,400+");
+});
+
+test("homepage keeps coach controls and tournament rows compact", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto("/");
+
+  const coachButton = page.getByRole("button", {
+    name: "View Ego (Archery) profile",
+  });
+  await expect(coachButton).toBeVisible();
+  expect(
+    await coachButton.evaluate((button) => getComputedStyle(button).backgroundColor),
+  ).toBe("rgba(0, 0, 0, 0)");
+
+  const tournamentList = page.getByTestId("tournament-list");
+  const listBounds = await tournamentList.boundingBox();
+  expect(listBounds).not.toBeNull();
+  expect(listBounds!.width).toBeLessThanOrEqual(1024);
+});
