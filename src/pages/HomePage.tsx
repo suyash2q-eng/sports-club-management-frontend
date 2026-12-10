@@ -566,6 +566,12 @@ export default function HomePage() {
     mode === "light" ? "Dark" : mode === "dark" ? "System" : "Light";
 
   useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("home-scrollbar-hidden");
+    return () => root.classList.remove("home-scrollbar-hidden");
+  }, []);
+
+  useEffect(() => {
     const chapter = cinemaChapter.current;
     const video = heroVideo.current;
     const pin = chapter?.querySelector<HTMLElement>(".cinema-pin");
@@ -819,8 +825,8 @@ export default function HomePage() {
               aria-hidden="true"
               preload="auto"
             >
-              <source src="/videos/home-matchday.webm" type="video/webm" />
-              <source src="/videos/home-matchday.mp4" type="video/mp4" />
+              <source src="/videos/hero-enhanced-1080p48.webm" type="video/webm" />
+              <source src="/videos/hero-enhanced-1080p48.mp4" type="video/mp4" />
             </video>
             <div className="cinema-shade" aria-hidden="true" />
 

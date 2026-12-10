@@ -123,18 +123,18 @@ test("homepage scrubs its pinned video through the story and pauses for reduced 
   const video = page.getByTestId("homepage-hero-video");
   await expect(video.locator('source[type="video/webm"]')).toHaveAttribute(
     "src",
-    "/videos/home-matchday.webm",
+    "/videos/hero-enhanced-1080p48.webm",
   );
   await expect(video.locator('source[type="video/mp4"]')).toHaveAttribute(
     "src",
-    "/videos/home-matchday.mp4",
+    "/videos/hero-enhanced-1080p48.mp4",
   );
   await expect
     .poll(() => video.evaluate((element) => element.readyState))
     .toBeGreaterThan(1);
   await expect
     .poll(() => video.evaluate((element) => element.currentSrc))
-    .toMatch(/\/videos\/home-matchday\.webm$/);
+    .toMatch(/\/videos\/hero-enhanced-1080p48\.webm$/);
   expect(await video.evaluate((element) => ({ paused: element.paused, muted: element.muted, playsInline: element.playsInline, ariaHidden: element.getAttribute("aria-hidden") }))).toEqual({ paused: true, muted: true, playsInline: true, ariaHidden: "true" });
 
   const scrollDistance = await chapter.evaluate((element) => element.offsetHeight - innerHeight);
