@@ -46,6 +46,6 @@ The local browser verification found and fixed a nested-button markup issue in a
 ## Known integration limits
 
 - API mode has no compatible JSON auth, checkout, or receipt operations yet. See [`api-contract.md`](api-contract.md).
-- The existing Django root `.gitignore` intentionally ignores `frontend/`. Separate frontend repository publication was selected, but a repository has not been created and nothing has been pushed.
+- The existing Django root `.gitignore` intentionally ignores `frontend/`. The complete SPA is published separately at [suyash2q-eng/sports-club-management-frontend](https://github.com/suyash2q-eng/sports-club-management-frontend).
 - Tournament registration pages are read-only in this frontend build; registration mutation endpoints are not part of the current JSON service contract.
 - Directory tables are read-only except for the payment, session, and attendance operations explicitly supported by the current demo service.

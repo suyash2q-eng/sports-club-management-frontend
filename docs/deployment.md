@@ -29,7 +29,7 @@ The Playwright end-to-end suite uses Chromium. Install its browser once with `np
 
 ## Vercel project settings
 
-The current Django repository intentionally excludes `frontend/` in its root `.gitignore`. The chosen publication path is a separate frontend repository containing the contents of `frontend/`; do not push the parent Django repository to publish the SPA. The separate repository has not been created or pushed yet.
+The frontend is published in the separate public repository [suyash2q-eng/sports-club-management-frontend](https://github.com/suyash2q-eng/sports-club-management-frontend). This preserves the parent Django repository's existing `.gitignore` tracking boundary. Import that frontend repository into Vercel; do not use the parent Django repository for this SPA deployment.
 
 In Vercel, import the separate frontend repository and use:
 
