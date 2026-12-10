@@ -1,0 +1,27 @@
+export const endpoint = {
+  auth: {
+    login: "/auth/login/",
+    signup: "/auth/signup/",
+    logout: "/auth/logout/",
+    me: "/auth/me/",
+  },
+  dashboard: "/dashboard/",
+  members: "/members/",
+  coaches: "/coaches/",
+  staff: "/staff/",
+  sports: "/sports/",
+  memberships: "/memberships/",
+  memberMemberships: "/member-memberships/",
+  payments: "/payments/",
+  facilities: "/facilities/",
+  equipment: "/equipment/",
+  trainingSessions: "/training-sessions/",
+  attendance: "/attendance/",
+  sessionEnrollments: "/session-enrollments/",
+  tournaments: "/tournaments/",
+  tournamentRegistrations: "/tournament-registrations/",
+  receipt: (receiptNo: string) =>
+    `/payment/receipt/${encodeURIComponent(receiptNo)}/`,
+  checkout: (planSlug: string) => `/checkout/${encodeURIComponent(planSlug)}/`,
+  paymentStatus: (paymentId: number) => `/payments/${paymentId}/status/`,
+} as const;
