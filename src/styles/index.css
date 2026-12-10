@@ -67,23 +67,6 @@ button.tt-cell {
   appearance: none;
 }
 
-@keyframes marquee {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-.animate-marquee {
-  display: flex;
-  width: max-content;
-  animation: marquee 28s linear infinite;
-}
-.animate-marquee:hover {
-  animation-play-state: paused;
-}
-
 html,
 body,
 #root {
@@ -290,11 +273,5 @@ html[data-theme="dark"] .btn-danger-soft:hover {
   }
   body {
     background: #fff !important;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-marquee {
-    animation: none;
   }
 }
