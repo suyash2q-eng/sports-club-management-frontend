@@ -1,5 +1,7 @@
 # Matchday FC React frontend
 
+**Live website:** [https://frontend-mocha-nine-73.vercel.app](https://frontend-mocha-nine-73.vercel.app)
+
 Standalone React 19 + TypeScript + Vite SPA port of the Sports Club management UI. The original Django templates remain in the parent workspace as visual and workflow references.
 
 Typography uses the supplied Yeager mechanical display typeface for headings and display text throughout the site, with Inter retained for body copy and controls. The Yeager OTF files and included commercial-use license are in `public/fonts/yeager/`; the typeface is by Jeremy Nelson / Jeremy Nelson Design.
