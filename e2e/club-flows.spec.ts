@@ -181,6 +181,9 @@ test("homepage scrubs its pinned video through the story and pauses for reduced 
   await expect.poll(handoffProgress).toBeCloseTo(0.75, 1);
   await scrollAtProgress(1);
   await expect.poll(handoffProgress).toBeCloseTo(1, 5);
+  await expect
+    .poll(() => page.locator("#why-join").evaluate((element) => element.getBoundingClientRect().top))
+    .toBeLessThan(await page.evaluate(() => window.innerHeight / 2));
   await scrollAtProgress(0.85);
   await expect.poll(handoffProgress).toBeCloseTo(0.25, 1);
   await scrollAtProgress(0.75);
@@ -189,6 +192,11 @@ test("homepage scrubs its pinned video through the story and pauses for reduced 
   await page.setViewportSize({ width: 390, height: 844 });
   await scrollAtProgress(0.85);
   await expect.poll(handoffProgress).toBeCloseTo(0.25, 1);
+  await scrollAtProgress(1);
+  await expect.poll(handoffProgress).toBeCloseTo(1, 5);
+  await expect
+    .poll(() => page.locator("#why-join").evaluate((element) => element.getBoundingClientRect().top))
+    .toBeLessThan(await page.evaluate(() => window.innerHeight / 2));
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth === window.innerWidth,
