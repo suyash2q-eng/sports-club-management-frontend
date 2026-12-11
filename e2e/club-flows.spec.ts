@@ -13,7 +13,9 @@ test("member access is separated from staff-only directories", async ({
 }) => {
   await signIn(page, "member");
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Members" })).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Members", exact: true }),
+  ).toHaveCount(0);
 
   await page.goto("/members");
   await expect(page).toHaveURL(/\/access-denied$/);
@@ -95,8 +97,9 @@ test("signed-in home navigation keeps theme and sign-out on the main row", async
   expect(brandBox).not.toBeNull();
   expect(themeBox).not.toBeNull();
   expect(signOutBox).not.toBeNull();
-  expect(Math.abs(themeBox!.y - brandBox!.y)).toBeLessThan(4);
-  expect(Math.abs(signOutBox!.y - brandBox!.y)).toBeLessThan(4);
+  const centerY = (box: NonNullable<typeof brandBox>) => box.y + box.height / 2;
+  expect(Math.abs(centerY(themeBox!) - centerY(brandBox!))).toBeLessThan(4);
+  expect(Math.abs(centerY(signOutBox!) - centerY(brandBox!))).toBeLessThan(4);
 });
 
 test("homepage opens on the cinematic club hero and preserves the main sections", async ({
@@ -147,6 +150,45 @@ test("homepage scrubs its pinned video through the story and pauses for reduced 
     .toBeGreaterThan(2);
   expect(await chapter.locator(".cinema-pin").evaluate((element) => element.getBoundingClientRect().top)).toBe(0);
 
+  const scrollAtProgress = async (progress: number) => {
+    await page.evaluate((ratio) => {
+      const section = document.querySelector<HTMLElement>(".cinema-chapter")!;
+      const top = section.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({
+        top: top + (section.offsetHeight - window.innerHeight) * ratio,
+        behavior: "instant",
+      });
+    }, progress);
+  };
+  const handoffProgress = () =>
+    chapter.locator(".cinema-pin").evaluate((element) =>
+      Number(element.style.getPropertyValue("--hero-handoff")),
+    );
+  await scrollAtProgress(0.75);
+  await expect.poll(handoffProgress).toBe(0);
+  await scrollAtProgress(0.85);
+  await expect.poll(handoffProgress).toBeCloseTo(0.25, 1);
+  await scrollAtProgress(0.95);
+  await expect.poll(handoffProgress).toBeCloseTo(0.75, 1);
+  await scrollAtProgress(1);
+  await expect.poll(handoffProgress).toBeCloseTo(1, 5);
+  await scrollAtProgress(0.85);
+  await expect.poll(handoffProgress).toBeCloseTo(0.25, 1);
+  await scrollAtProgress(0.75);
+  await expect.poll(handoffProgress).toBe(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await scrollAtProgress(0.85);
+  await expect.poll(handoffProgress).toBeCloseTo(0.25, 1);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth === window.innerWidth,
+    ),
+  ).toBe(true);
+  expect(
+    await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth),
+  ).toBe("none");
+
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => video.evaluate((element) => element.currentTime)).toBeCloseTo(1, 1);
   expect(await video.evaluate((element) => element.paused)).toBe(true);
@@ -161,13 +203,13 @@ test("homepage keeps coach controls and tournament rows compact", async ({
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/");
 
-  const coachButton = page.getByRole("button", {
-    name: "View Ego (Archery) profile",
-  });
+  await page.getByRole("button", { name: "02 Archery coach Archery" }).click();
+  const coachButton = page.getByRole("button", { name: "View coach profile" });
   await expect(coachButton).toBeVisible();
-  expect(
-    await coachButton.evaluate((button) => getComputedStyle(button).backgroundColor),
-  ).toBe("rgba(0, 0, 0, 0)");
+  await coachButton.click();
+  await expect(
+    page.getByRole("dialog", { name: "Archery coach" }),
+  ).toBeVisible();
 
   const tournamentList = page.getByTestId("tournament-list");
   const listBounds = await tournamentList.boundingBox();

@@ -10,6 +10,8 @@ import App from "./App";
 import "./styles/tokens.css";
 import "./styles/index.css";
 import "./styles/shell.css";
+import "./styles/homepage.css";
+import "./styles/scrollbars.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {

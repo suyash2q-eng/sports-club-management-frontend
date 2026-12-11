@@ -1,16 +1,17 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { MEMBERSHIP_PLANS } from "@/config/plans";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useTheme } from "@/features/theme/ThemeContext";
 import { useCoachesQuery, useSportsQuery, useTournamentsQuery } from "@/hooks/queries";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import { formatDate } from "@/lib/dates";
+import { formatDate, formatDayNumber } from "@/lib/dates";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Icon as BootstrapIcon } from "@/components/ui/Icon";
 import { errorMessage } from "@/services";
 import type { Coach } from "@/types";
 import { getChapterProgress, getVideoTime } from "./homeScroll";
+import { getUpcomingTournaments } from "./homeData";
 
 const sportCards = [
   {
@@ -39,15 +40,7 @@ const sportCards = [
   },
 ];
 
-const egoCoachImages: Record<number, string> = {
-  1: "ego-jinpachi.png",
-  6: "ego-archery.png",
-  7: "ego-volleyball.png",
-  5: "ego-athletics.png",
-  8: "ego-cycling.png",
-  9: "ego-table-tennis.png",
-  10: "ego-squash.png",
-};
+const featuredCoachSportIds = new Set([1, 5, 6, 7, 8, 9, 10]);
 const coachProfiles: Record<number, { bio: string; lab: string }> = {
   1: {
     bio: "Leads the football programme, from decision-making drills to finishing under pressure.",
@@ -79,19 +72,50 @@ const coachProfiles: Record<number, { bio: string; lab: string }> = {
   },
 };
 
+function getCoachDisplayName(coach: Coach) {
+  return /^ego(?:\s|$)/i.test(coach.name)
+    ? `${coach.sport_name} coach`
+    : coach.name;
+}
+
+function getCoachInitials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+}
+
 const features = [
-  [
-    "Coaching",
-    "Work with specialists across the club, from your first session to matchday.",
-  ],
-  [
-    "Room to play",
-    "Move between turf, courts, the pool, and spaces to recover.",
-  ],
-  [
-    "Club life",
-    "Join seasonal leagues and tournaments alongside your regular training.",
-  ],
+  {
+    title: "Coaching",
+    copy: "Work with specialists across the club, from your first session to matchday.",
+    image: "/images/matchday-football-action.jpg",
+    imageWidth: 1200,
+    imageHeight: 1229,
+    scene: "coaching",
+    caption: "Find the next gear",
+  },
+  {
+    title: "Room to play",
+    copy: "Move between turf, courts, the pool, and spaces to recover.",
+    image: "/images/sport-tennis.jpg",
+    imageWidth: 512,
+    imageHeight: 286,
+    scene: "space",
+    caption: "Find your court",
+  },
+  {
+    title: "Club life",
+    copy: "Join seasonal leagues and tournaments alongside your regular training.",
+    image: "/images/sport-basketball.jpg",
+    imageWidth: 512,
+    imageHeight: 279,
+    scene: "club",
+    caption: "Make it a team sport",
+  },
 ];
 
 function Icon({
@@ -102,6 +126,60 @@ function Icon({
   className?: string;
 }) {
   return <BootstrapIcon name={children} className={className} />;
+}
+
+function FeatureMotion({ scene }: { scene: string }) {
+  return (
+    <svg className="why-motion" viewBox="0 0 720 480" fill="none" aria-hidden="true">
+      <path className="why-boundary" d="M48 38h624v404H48z" />
+      {scene === "coaching" ? (
+        <g className="why-play">
+          <path className="why-route" d="M110 350c112-10 100-152 220-154s132 92 278-62" />
+          <path className="why-route why-route-secondary" d="M110 350c104-106 246 76 498-216" />
+          <circle className="why-target" cx="330" cy="196" r="48" />
+          <circle className="why-point" cx="110" cy="350" r="9" />
+          <circle className="why-point" cx="608" cy="134" r="9" />
+        </g>
+      ) : scene === "space" ? (
+        <g className="why-play">
+          <path d="M360 38v404M48 240h624M48 38h624v404H48z" />
+          <circle cx="360" cy="240" r="63" />
+          <path d="M48 135h92v210H48m532-210h92v210h-92" />
+          <path className="why-route" d="M122 378c86-52 126-165 238-140s132 73 239-117" />
+          <circle className="why-point" cx="122" cy="378" r="9" />
+          <circle className="why-point" cx="599" cy="121" r="9" />
+        </g>
+      ) : (
+        <g className="why-play">
+          <path className="why-route" d="M152 142c62 81 141 87 208 98s148 17 208 98" />
+          <path className="why-route why-route-secondary" d="M152 338c63-78 142-87 208-98s145-20 208-98" />
+          <circle className="why-target" cx="360" cy="240" r="75" />
+          <circle className="why-point" cx="152" cy="142" r="11" />
+          <circle className="why-point" cx="568" cy="338" r="11" />
+          <circle className="why-point" cx="152" cy="338" r="11" />
+          <circle className="why-point" cx="568" cy="142" r="11" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+function FixtureGlyph({ sport }: { sport: string }) {
+  const kind = sport.toLowerCase();
+  return (
+    <svg className={`fixture-glyph fixture-glyph-${kind}`} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <circle cx="32" cy="32" r="27" />
+      {kind.includes("football") ? (
+        <path d="m32 17 10 7-4 12H26l-4-12 10-7Zm-10 7-9 2m25-2 9 2M26 36l-7 10m19-10 7 10M32 17v-9m0 53V36" />
+      ) : kind.includes("tennis") ? (
+        <path d="M18 45c16-2 28-16 28-27M17 19c16 2 28 16 30 27" />
+      ) : kind.includes("basket") ? (
+        <path d="M32 5c-3 17-3 37 0 54M5 32c17-3 37-3 54 0M13 13c12 7 19 26 19 38m19-38C39 20 32 39 32 51" />
+      ) : (
+        <path d="M10 23c7-8 13 8 20 0s13 8 21 0m-41 18c7-8 13 8 20 0s13 8 21 0" />
+      )}
+    </svg>
+  );
 }
 
 function AuthCard() {
@@ -413,7 +491,7 @@ function CoachSpotlight({
       }}
     >
       <section
-        className="relative w-full max-w-4xl overflow-hidden rounded-xl bg-inverse-surface p-6 text-inverse-on-surface shadow-2xl md:p-10"
+        className="coach-spotlight-modal relative w-full max-w-4xl overflow-hidden bg-inverse-surface p-6 text-inverse-on-surface shadow-2xl md:p-10"
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-coach-name"
@@ -448,12 +526,11 @@ function CoachSpotlight({
         </button>
         <div className="relative z-10 grid items-center gap-8 md:grid-cols-12">
           <div className="flex justify-center md:col-span-4">
-            <div className="flex aspect-square w-full max-w-[260px] items-center justify-center overflow-hidden rounded-xl bg-white p-4">
-              <img
-                src={`/images/${egoCoachImages[coach.sport_id] || "ego-jinpachi.png"}`}
-                alt={coach.name}
-                className="h-full w-full object-contain"
-              />
+            <div className="coach-modal-image flex aspect-square w-full max-w-[260px] items-center justify-center overflow-hidden p-3">
+              <span className="coach-initial-mark" aria-hidden="true">
+                {getCoachInitials(getCoachDisplayName(coach))}
+              </span>
+              <span className="sr-only">Coach portrait unavailable.</span>
             </div>
           </div>
           <div className="space-y-4 md:col-span-8">
@@ -465,7 +542,7 @@ function CoachSpotlight({
               id="modal-coach-name"
               className="font-headline-lg text-headline-lg"
             >
-              {coach.name}
+              {getCoachDisplayName(coach)}
             </h2>
             <p className="max-w-2xl font-body-lg text-body-lg text-surface-variant">
               {profile.bio}
@@ -482,7 +559,7 @@ function CoachSpotlight({
                 onClick={onClose}
                 className="rounded-full bg-primary px-5 py-2 font-label-md text-label-md font-semibold text-on-primary"
               >
-                Train with Ego
+                Explore memberships
               </a>
             </div>
           </div>
@@ -532,16 +609,13 @@ export default function HomePage() {
   const sportsQuery = useSportsQuery();
   const tournamentsQuery = useTournamentsQuery();
   const clubSports = sportsQuery.data || [];
-  const coaches = (coachesQuery.data || []).filter(
-    (coach) => egoCoachImages[coach.sport_id],
-  );
-  const tournaments = (tournamentsQuery.data || [])
-    .filter(
-      (tournament) =>
-        tournament.end_date >= new Date().toISOString().slice(0, 10),
-    )
-    .slice(0, 3);
+  const coaches = (coachesQuery.data || [])
+    .filter((coach) => featuredCoachSportIds.has(coach.sport_id))
+    .toSorted((a, b) => Number(b.sport_id === 1) - Number(a.sport_id === 1));
+  const tournaments = getUpcomingTournaments(tournamentsQuery.data || []);
   const [activeCoach, setActiveCoach] = useState<Coach | null>(null);
+  const [selectedCoachId, setSelectedCoachId] = useState<number | null>(null);
+  const [activeFeature, setActiveFeature] = useState(0);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [homeMenuOpen, setHomeMenuOpen] = useState(false);
   const [marqueePaused, setMarqueePaused] = useState(false);
@@ -564,12 +638,11 @@ export default function HomePage() {
         : "brightness_auto";
   const themeNext =
     mode === "light" ? "Dark" : mode === "dark" ? "System" : "Light";
-
-  useEffect(() => {
-    const root = document.documentElement;
-    root.classList.add("home-scrollbar-hidden");
-    return () => root.classList.remove("home-scrollbar-hidden");
-  }, []);
+  const selectedCoach =
+    coaches.find((coach) => coach.coach_id === selectedCoachId) || coaches[0];
+  const selectedCoachIndex = selectedCoach
+    ? coaches.findIndex((coach) => coach.coach_id === selectedCoach.coach_id)
+    : 0;
 
   useEffect(() => {
     const chapter = cinemaChapter.current;
@@ -589,6 +662,24 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
+    if (!("IntersectionObserver" in window)) return;
+    const sections = ["home", "sports", "memberships", "coaches", "tournaments"]
+      .map((id) => document.getElementById(id))
+      .filter((section): section is HTMLElement => section !== null);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) setActiveHash(`#${visible.target.id}`);
+      },
+      { rootMargin: "-18% 0px -62% 0px", threshold: [0, 0.2, 0.45, 0.7] },
+    );
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     const closeMenuOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setHomeMenuOpen(false);
     };
@@ -599,10 +690,12 @@ export default function HomePage() {
   useEffect(() => {
     const chapter = cinemaChapter.current;
     const video = heroVideo.current;
-    if (!chapter || !video) return;
+    const pin = chapter?.querySelector<HTMLElement>(".cinema-pin");
+    if (!chapter || !video || !pin) return;
     let frame = 0;
     let stage: typeof cinemaStage = "opening";
     let scrolled = false;
+    const nextSection = document.getElementById("why-join");
     const update = () => {
       const nextScrolled = window.scrollY > 40;
       if (nextScrolled !== scrolled) {
@@ -617,6 +710,20 @@ export default function HomePage() {
         window.innerHeight,
       );
       chapter.style.setProperty("--chapter-progress", String(progress));
+      const handoff = prefersReducedMotion
+        ? 0
+        : Math.min(1, Math.max(0, (progress - 0.8) / 0.2));
+      pin.style.setProperty("--hero-handoff", String(handoff));
+      pin.style.setProperty("--hero-handoff-y", `${(1 - handoff) * 18}px`);
+      if (nextSection) {
+        if (prefersReducedMotion) {
+          nextSection.style.removeProperty("--hero-handoff");
+          nextSection.style.removeProperty("--hero-handoff-y");
+        } else {
+          nextSection.style.setProperty("--hero-handoff", String(handoff));
+          nextSection.style.setProperty("--hero-handoff-y", `${(1 - handoff) * 18}px`);
+        }
+      }
       const parallax = prefersReducedMotion || !cinemaMotionEnabled ? 0 : (progress - 0.5) * 12;
       video.style.setProperty("--cinema-parallax", `${parallax}px`);
       const nextStage = progress < 0.34 ? "opening" : progress < 0.67 ? "numbers" : "club";
@@ -700,39 +807,34 @@ export default function HomePage() {
     setActiveHash("#login");
   };
   const openLogin = () => modeLabel("login");
+  const displayedTournaments = scheduleOpen
+    ? tournaments
+    : tournaments.slice(0, 3);
 
   return (
     <div className="editorial-page homepage-motion-page min-h-screen bg-transparent text-on-surface font-body-lg text-body-lg antialiased selection:bg-primary selection:text-on-primary">
-      <header className={`homepage-header sticky top-4 z-50 w-full bg-transparent${headerScrolled ? " is-scrolled" : ""}`}>
-        <nav className="homepage-nav mx-auto relative flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 md:px-8">
-          <a
-            className="flex items-center gap-2.5 rounded-full bg-surface-container-lowest px-5 py-2.5 shadow-sm transition active:scale-95 dark:bg-inverse-surface"
-            href="#home"
-            aria-label="Sports Club home"
-          >
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-primary" />
-            <span className="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface dark:text-inverse-on-surface">
-              <span className="hidden sm:inline">SPORTS CLUB</span>
-              <span className="sm:hidden">SC</span>
-            </span>
+      <a className="cinema-skip-link" href="#main-content">Skip to content</a>
+      <header className={`homepage-header${headerScrolled ? " is-scrolled" : ""}`}>
+        <nav className="homepage-nav" aria-label="Main navigation">
+          <a className="homepage-brand" href="#home" aria-label="Sports Club home">
+            <span>SPORTS CLUB</span>
           </a>
-          <div className="hidden items-center gap-1 rounded-full bg-surface-container-lowest p-1.5 shadow-sm dark:bg-inverse-surface md:flex">
-            {["Home", "Sports", "Memberships", "Coaches", "Tournaments"].map(
-              (label) => {
-                const hash = `#${label.toLowerCase()}`;
-                return (
-                  <a
-                    key={label}
-                    data-nav-link
-                    className={`rounded-full px-4 py-2 font-label-md text-label-md transition-colors ${activeHash === hash ? "bg-surface-container-low font-semibold text-on-surface" : "text-on-surface-variant hover:text-primary"}`}
-                    href={hash}
-                    onClick={() => setActiveHash(hash)}
-                  >
-                    {label}
-                  </a>
-                );
-              },
-            )}
+          <div className="homepage-nav-links">
+            {["Home", "Sports", "Memberships", "Coaches", "Tournaments"].map((label) => {
+              const hash = `#${label.toLowerCase()}`;
+              return (
+                <a
+                  key={label}
+                  data-nav-link
+                  aria-current={activeHash === hash ? "location" : undefined}
+                  className="homepage-nav-link"
+                  href={hash}
+                  onClick={() => setActiveHash(hash)}
+                >
+                  {label}
+                </a>
+              );
+            })}
           </div>
           <button
             type="button"
@@ -746,12 +848,12 @@ export default function HomePage() {
           </button>
           <div id="homepage-mobile-nav" className={`homepage-mobile-nav${homeMenuOpen ? " is-open" : ""}`}>
             {["Home", "Sports", "Memberships", "Coaches", "Tournaments"].map((label) => (
-              <a key={label} href={`#${label.toLowerCase()}`} onClick={() => { setActiveHash(`#${label.toLowerCase()}`); setHomeMenuOpen(false); }}>
+              <a key={label} aria-current={activeHash === `#${label.toLowerCase()}` ? "location" : undefined} href={`#${label.toLowerCase()}`} onClick={() => { setActiveHash(`#${label.toLowerCase()}`); setHomeMenuOpen(false); }}>
                 {label}
               </a>
             ))}
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="homepage-actions">
             <button
               type="button"
               onClick={() =>
@@ -763,7 +865,7 @@ export default function HomePage() {
                       : "light",
                 )
               }
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-container-lowest text-on-surface shadow-sm transition-colors hover:text-primary dark:bg-inverse-surface dark:text-inverse-on-surface"
+              className="homepage-theme-toggle"
               title={`Theme: ${mode}`}
               aria-label={`Theme: ${mode}. Switch to ${themeNext}.`}
             >
@@ -772,13 +874,13 @@ export default function HomePage() {
             {user ? (
               <>
                 <Link
-                  className="rounded-full bg-primary px-4 py-3 font-label-md text-label-md font-semibold text-on-primary shadow-sm"
+                  className="homepage-dashboard"
                   to="/dashboard"
                 >
                   Dashboard
                 </Link>
                 <button
-                  className="rounded-full bg-surface-container-lowest px-4 py-3 font-label-md text-label-md font-semibold shadow-sm"
+                  className="homepage-signout"
                   onClick={() => void logout().then(() => navigate("/"))}
                 >
                   Sign out
@@ -787,14 +889,14 @@ export default function HomePage() {
             ) : (
               <>
                 <a
-                  className="hidden rounded-full bg-surface-container-lowest px-4 py-3 font-label-md text-label-md font-semibold shadow-sm sm:inline-flex"
+                  className="homepage-signin homepage-signin-link"
                   href="#login"
                   onClick={() => modeLabel("login")}
                 >
                   Sign in
                 </a>
                 <a
-                  className="rounded-full bg-inverse-surface px-4 py-3 font-label-md text-label-md font-semibold text-inverse-on-surface shadow-sm dark:bg-primary dark:text-on-primary"
+                  className="homepage-join"
                   href="#login"
                   onClick={() => modeLabel("signup")}
                 >
@@ -806,7 +908,6 @@ export default function HomePage() {
         </nav>
       </header>
 
-      <a className="cinema-skip-link" href="#main-content">Skip to content</a>
       <main id="main-content" tabIndex={-1} className="homepage-main relative z-10 mx-auto w-full max-w-7xl space-y-24 px-4 pb-20 pt-6 md:px-8">
         <section
           id="home"
@@ -902,14 +1003,46 @@ export default function HomePage() {
         </section>
 
         <section id="why-join" className="homepage-why scroll-mt-28">
-          <div className="why-heading"><p>Made for the work and the win</p><h2>More than a place to train.</h2></div>
-          <div className="why-list">
-            {features.map(([title, copy], index) => (
-              <article key={title}>
-                <span className="why-index">0{index + 1}</span>
-                <div><h3>{title}</h3><p>{copy}</p></div>
-              </article>
-            ))}
+          <div className="why-heading">
+            <p className="home-section-kicker"><span />Made for the work and the win</p>
+            <h2>More than a place to train.</h2>
+            <p className="why-intro">A good session changes more than your stats. Find the people, space, and coaching that keep you coming back.</p>
+            <div className="why-selector" role="group" aria-label="Explore what makes the club">
+              {features.map((feature, index) => (
+                <button
+                  key={feature.title}
+                  type="button"
+                  aria-pressed={activeFeature === index}
+                  className={`why-choice${activeFeature === index ? " is-active" : ""}`}
+                  style={{ "--why-order": index } as CSSProperties}
+                  onClick={() => setActiveFeature(index)}
+                >
+                  <span className="why-index">0{index + 1}</span>
+                  <span className="why-choice-copy">
+                    <strong>{feature.title}</strong>
+                    <span>{feature.copy}</span>
+                  </span>
+                  <span className="why-choice-mark" aria-hidden="true">↗</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="why-visual" data-scene={features[activeFeature].scene}>
+            <img
+              key={features[activeFeature].image}
+              className="why-photo"
+              src={features[activeFeature].image}
+              alt=""
+              width={features[activeFeature].imageWidth}
+              height={features[activeFeature].imageHeight}
+              loading="lazy"
+            />
+            <div className="why-photo-shade" aria-hidden="true" />
+            <FeatureMotion scene={features[activeFeature].scene} />
+            <div className="why-visual-caption" aria-live="polite">
+              <span>0{activeFeature + 1} / 03</span>
+              <strong key={features[activeFeature].caption}>{features[activeFeature].caption}</strong>
+            </div>
           </div>
         </section>
 
@@ -926,14 +1059,14 @@ export default function HomePage() {
             {sportCards.map((sport) => (
               <a
                 key={sport.name}
-                href="#memberships"
+                href="/sports"
                 className="group flex min-w-0 flex-col text-inherit no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
               >
                 <div className="aspect-[4/3] overflow-hidden bg-surface-container-low">
                   <img
                     className="sport-photo h-full w-full object-cover"
                     src={sport.image}
-                    alt={`${sport.name} arena`}
+                  alt={`${sport.name} facility`}
                   />
                 </div>
                 <div className="mt-4 border-t border-outline-variant/50 pt-3">
@@ -948,78 +1081,75 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="coaches" className="scroll-mt-28 space-y-10">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <h2 className="font-headline-lg text-headline-lg">Meet the coaches</h2>
-            <p className="max-w-md font-body-md text-body-md text-on-surface-variant">
-              Seven coaches bring specialist experience across the club’s sports.
-            </p>
+        <section id="coaches" className="homepage-coaches scroll-mt-28">
+          <div className="home-section-heading">
+            <div>
+              <p className="home-section-kicker"><span />The people behind the progress</p>
+              <h2 className="font-headline-lg text-headline-lg">Meet the coaches</h2>
+            </div>
+            <p>Seven coaches. Seven disciplines. One standard: bring your best.</p>
           </div>
-          <div className="relative overflow-hidden rounded-md bg-inverse-surface p-6 text-inverse-on-surface md:p-10">
-            <div className="relative z-10 grid items-center gap-8 md:grid-cols-12">
-              <div className="flex justify-center md:col-span-4">
-                <div className="flex aspect-square w-full max-w-[260px] items-center justify-center overflow-hidden rounded-sm bg-white p-4">
+          <div className="coach-feature">
+            <div className="coach-artwork" data-sport={selectedCoach?.sport_name.toLowerCase() || "team"}>
+              <span className="coach-ghost-name" aria-hidden="true">MATCHDAY</span>
+              <span className="coach-art-index" aria-hidden="true">{String(selectedCoachIndex + 1).padStart(2, "0")}</span>
+              <svg className="coach-court-mark" viewBox="0 0 600 700" fill="none" aria-hidden="true">
+                <path d="M46 350h508M300 46v608M46 46h508v608H46z" />
+                <circle cx="300" cy="350" r="112" />
+                <path d="M46 224h76v252H46m432-252h76v252h-76" />
+              </svg>
+              {selectedCoach ? (
+                selectedCoach.sport_id === 1 ? (
                   <img
-                    src="/images/ego-jinpachi.png"
-                    alt="Ego Jinpachi, head coach"
-                    className="h-full w-full object-contain"
+                    key={selectedCoach.coach_id}
+                    className="coach-action-image"
+                    src="/images/matchday-football-action.jpg"
+                    alt="Football action on a community pitch; an illustrative sports image, not a coach portrait"
+                    width={1200}
+                    height={1229}
+                    loading="lazy"
                   />
-                </div>
-              </div>
-              <div className="space-y-4 md:col-span-8">
-                <p className="text-sm text-inverse-primary">Head coach / football</p>
-                <h3 className="font-headline-lg text-headline-lg">
-                  Ego Jinpachi
-                </h3>
-                <p className="max-w-2xl font-body-lg text-body-lg text-surface-variant">
-                  {coachProfiles[1].bio}
-                </p>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-2 text-sm text-surface-variant">
-                  <span>22 years coaching</span>
-                  <span aria-hidden="true" className="text-inverse-primary">·</span>
-                  <span>Tactical &amp; striker development</span>
-                  <a
-                    href="#memberships"
-                    className="rounded-md bg-primary px-4 py-2 font-label-md text-label-md font-semibold text-on-primary transition-colors hover:bg-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inverse-primary"
-                  >
-                    Explore coaching
-                  </a>
-                </div>
-              </div>
+                ) : (
+                  <span className="coach-initial-mark" aria-hidden="true">
+                    {getCoachInitials(getCoachDisplayName(selectedCoach))}
+                  </span>
+                )
+              ) : <span className="coach-loading">Loading the roster…</span>}
+              <span className="coach-art-caption">Matchday / {selectedCoach?.sport_name || "Club"}</span>
+            </div>
+            <div className="coach-profile" aria-live="polite" aria-atomic="true">
+              {selectedCoach ? (() => {
+                const profile = coachProfiles[selectedCoach.sport_id] || coachProfiles[1];
+                return <>
+                  <p className="coach-specialty"><span>{String(selectedCoachIndex + 1).padStart(2, "0")}</span>{selectedCoach.sport_name} / specialist coach</p>
+                  <h3 key={selectedCoach.coach_id} className="coach-name">{getCoachDisplayName(selectedCoach)}</h3>
+                  <p key={`${selectedCoach.coach_id}-bio`} className="coach-bio">{profile.bio}</p>
+                  <div className="coach-facts">
+                    <span><strong>{selectedCoach.experience}</strong> years coaching</span>
+                    <span>{profile.lab}</span>
+                  </div>
+                  <div className="coach-actions">
+                    <button type="button" onClick={() => setActiveCoach(selectedCoach)}>View coach profile</button>
+                    <Link to="/coaches">Explore coaching <Icon>arrow_forward</Icon></Link>
+                  </div>
+                </>;
+              })() : <p className="coach-loading-copy">Loading the coaching team…</p>}
             </div>
           </div>
-          <div>
-            <p className="mb-3 text-sm text-on-surface-variant">
-              Browse the coaching team
-            </p>
-            <div className="grid border-t border-outline-variant/50 sm:grid-cols-2">
-              {coaches.map((coach) => (
-                <button
-                  type="button"
-                  key={coach.coach_id}
-                  onClick={() => setActiveCoach(coach)}
-                  aria-label={`View ${coach.name} profile`}
-                  title={`View ${coach.name} profile`}
-                  className="group flex w-full cursor-pointer appearance-none items-center gap-3.5 border-0 border-b border-solid border-outline-variant/50 bg-transparent px-2 py-4 text-left text-on-surface transition-colors hover:bg-surface-container-low/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                >
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden bg-surface-container-low p-1.5">
-                    <img
-                      src={`/images/${egoCoachImages[coach.sport_id]}`}
-                      alt=""
-                      className="h-full w-full object-contain"
-                    />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-body-lg text-body-lg font-semibold transition-colors group-hover:text-primary">
-                      {coach.name}
-                    </span>
-                    <span className="block font-body-md text-body-md text-on-surface-variant">
-                      {coach.sport_name} · {coach.experience} yrs
-                    </span>
-                  </span>
-                </button>
-              ))}
-            </div>
+          <div className="coach-roster" role="group" aria-label="Select a coach">
+            {coaches.map((coach, index) => (
+              <button
+                type="button"
+                key={coach.coach_id}
+                aria-pressed={selectedCoach?.coach_id === coach.coach_id}
+                className={`coach-roster-item${selectedCoach?.coach_id === coach.coach_id ? " is-active" : ""}`}
+                onClick={() => setSelectedCoachId(coach.coach_id)}
+              >
+                <span className="coach-roster-index">{String(index + 1).padStart(2, "0")}</span>
+                <span className="coach-roster-name">{getCoachDisplayName(coach)}</span>
+                <span className="coach-roster-sport">{coach.sport_name}</span>
+              </button>
+            ))}
           </div>
         </section>
 
@@ -1100,73 +1230,60 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="tournaments" className="scroll-mt-28 space-y-8">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <section id="tournaments" className="homepage-calendar scroll-mt-28">
+          <div className="home-section-heading calendar-heading">
             <div>
+              <p className="home-section-kicker"><span />The season ahead</p>
               <h2 className="font-headline-lg text-headline-lg">On the calendar</h2>
             </div>
             <button
               type="button"
+              aria-expanded={scheduleOpen}
+              aria-controls="fixture-list"
               onClick={() => setScheduleOpen((open) => !open)}
-              className="inline-flex appearance-none items-center gap-2 rounded-none border-0 border-b border-solid border-primary bg-transparent px-0 py-1 font-label-md text-label-md text-primary hover:border-on-surface hover:text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+              className="schedule-toggle"
             >
-              {scheduleOpen ? "Hide full schedule" : "View full schedule"}
+              {scheduleOpen ? "Show next three" : "View full schedule"}
+              <Icon>{scheduleOpen ? "arrow_upward" : "arrow_forward"}</Icon>
             </button>
           </div>
-          <div
-            className="w-full max-w-5xl border-t border-outline-variant/50"
-            data-testid="tournament-list"
-          >
-            {tournaments.map((tournament) => (
-              <article
-                key={tournament.tournament_id}
-                className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 border-b border-outline-variant/50 py-5 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-x-5"
-              >
-                <time className="text-sm tabular-nums text-on-surface-variant">
-                  {formatDate(tournament.start_date)}
-                </time>
-                <div className="flex min-w-0 flex-wrap items-center gap-x-7 gap-y-2">
-                  <div className="min-w-0">
-                    <h3 className="font-headline-sm text-headline-sm">
-                      {tournament.tournament_name}
-                    </h3>
-                    <p className="mt-1 text-sm text-on-surface-variant">
-                      {tournament.sport_name} · {tournament.venue}
-                    </p>
-                  </div>
-                  <a
-                    href={user ? "/dashboard" : "#login"}
-                    onClick={!user ? openLogin : undefined}
-                    className="inline-flex w-fit items-center border-b border-transparent py-1 text-sm font-semibold text-primary hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                  >
-                    Register squad
-                  </a>
-                </div>
-              </article>
-            ))}
-            {!tournaments.length ? <div className="py-8 text-on-surface-variant">There are no upcoming tournaments on the calendar yet. <Link className="ml-1 font-semibold text-primary underline underline-offset-4" to="/tournaments">Explore tournaments</Link></div> : null}
+          <div className="fixture-intro">
+            <span>{scheduleOpen ? "FULL FIXTURE LIST" : "COMING UP NEXT"}</span>
+            <span>{tournaments.length} upcoming {tournaments.length === 1 ? "event" : "events"}</span>
           </div>
-          {scheduleOpen ? (
-            <div className="border-y border-outline-variant/50">
-              <h3 className="py-4 font-headline-sm text-headline-sm">
-                Club season fixtures
-              </h3>
-              {tournaments.map((tournament) => (
-                <div
-                  key={tournament.tournament_id}
-                  className="grid grid-cols-[minmax(5.5rem,0.3fr)_minmax(0,1fr)] gap-x-5 gap-y-1 border-t border-outline-variant/50 py-3 sm:grid-cols-[minmax(8rem,0.3fr)_minmax(0,1fr)]"
-                >
-                  <time className="text-sm tabular-nums text-on-surface-variant">
-                    {formatDate(tournament.start_date)}
-                  </time>
-                  <p className="font-medium">{tournament.tournament_name}</p>
-                  <span className="col-start-2 text-sm text-on-surface-variant">
-                    {tournament.sport_name} · {tournament.venue}
-                  </span>
+          <ol id="fixture-list" className="fixture-list" data-testid="tournament-list" aria-live="polite">
+            {displayedTournaments.map((tournament, index) => (
+              <li
+                key={tournament.tournament_id}
+                className="fixture-row"
+                style={{ "--fixture-order": index } as React.CSSProperties}
+              >
+                <time className="fixture-date" dateTime={tournament.start_date}>
+                  <strong>{formatDayNumber(tournament.start_date)}</strong>
+                  <span>{formatDate(tournament.start_date, { month: "short", day: undefined })}</span>
+                </time>
+                <span className="fixture-sport-mark"><FixtureGlyph sport={tournament.sport_name} /></span>
+                <div className="fixture-details">
+                  <span className="fixture-sport">{tournament.sport_name}</span>
+                  <h3>{tournament.tournament_name}</h3>
+                  <p>{tournament.venue} <span aria-hidden="true">/</span> Squad entry ₹{tournament.entry_fee}</p>
                 </div>
-              ))}
-            </div>
-          ) : null}
+                <a
+                  className="fixture-register"
+                  href={user ? "/dashboard" : "#login"}
+                  onClick={!user ? openLogin : undefined}
+                >
+                  Register squad <Icon>arrow_outward</Icon>
+                </a>
+              </li>
+            ))}
+            {!tournaments.length ? (
+              <li className="fixture-empty">
+                <p>There are no upcoming tournaments on the calendar yet.</p>
+                <Link to="/tournaments">Explore all tournaments <Icon>arrow_forward</Icon></Link>
+              </li>
+            ) : null}
+          </ol>
         </section>
 
         <section id="login" className="scroll-mt-28 space-y-8">
