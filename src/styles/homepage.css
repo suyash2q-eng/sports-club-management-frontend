@@ -194,8 +194,8 @@
 .homepage-main > section.home-section-visible .home-section-kicker { animation: home-rise 500ms cubic-bezier(.2,.8,.2,1) both; }
 .homepage-main > section.home-section-visible .why-heading h2, .homepage-main > section.home-section-visible .home-section-heading h2 { animation: home-title-reveal 700ms cubic-bezier(.2,.8,.2,1) both; }
 .homepage-main > section.home-section-visible .why-choice { animation: home-rise 480ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--why-order, 0) * 55ms); }
-#why-join { position: relative; z-index: 2; margin-block-start: calc(-21svh - 6rem) !important; padding-block: 1.5rem; background: linear-gradient(180deg, rgb(var(--sc-surface) / 0), rgb(var(--sc-surface)) 4.5rem); opacity: var(--hero-handoff, 1); transform: translateY(var(--hero-handoff-y, 0px)); }
-#why-join.home-section-visible { animation: none; }
+#main-content > #why-join { position: relative; z-index: 2; margin-block-start: calc(-21svh - 6rem) !important; padding-block: 1.5rem; background: linear-gradient(180deg, rgb(var(--sc-surface) / 0), rgb(var(--sc-surface)) 4.5rem); opacity: var(--hero-handoff, 1); transform: translateY(var(--hero-handoff-y, 0px)); }
+#main-content > #why-join.home-section-visible { animation: none; }
 .cinema-pin::after { position: absolute; z-index: 1; inset: 0; background: rgb(var(--sc-surface)); content: ""; opacity: var(--hero-handoff, 0); pointer-events: none; }
 .cinema-chapter[data-stage] .cinema-copy { opacity: calc(1 - var(--hero-handoff, 0)); translate: 0 var(--hero-handoff-y, 0px); }
 .cinema-motion-toggle, .cinema-scroll-hint, .cinema-progress { opacity: calc(1 - var(--hero-handoff, 0)); }
@@ -294,7 +294,7 @@
   .homepage-footer nav { justify-content: flex-start; gap: .5rem 1rem; }
 }
 @media (max-width: 767px) {
-  #why-join { margin-block-start: calc(-14.4svh - 6rem) !important; }
+  #main-content > #why-join { margin-block-start: calc(-14.4svh - 6rem) !important; }
   .coach-roster { display: flex; overflow-x: auto; overscroll-behavior-inline: contain; scroll-snap-type: inline mandatory; mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 24px), transparent 100%); }
   .coach-roster-item { flex: 0 0 152px; scroll-snap-align: start; }
 }
@@ -330,6 +330,6 @@
   .cinema-marquee-track { animation: none !important; transform: none !important; }
   .cinema-copy { transform: translateY(-50%); }
   .cinema-progress span { transform: none; }
-  #why-join { margin-block-start: 6rem !important; opacity: 1; transform: none; }
+  #main-content > #why-join { margin-block-start: 6rem !important; opacity: 1; transform: none; }
   .cinema-pin::after { display: none; }
 }

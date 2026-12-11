@@ -121,6 +121,10 @@ test("homepage scrubs its pinned video through the story and pauses for reduced 
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
+  await page.addStyleTag({
+    content:
+      ".homepage-main > section:not(#home) { opacity: 1; transform: none; }",
+  });
 
   const chapter = page.locator(".cinema-chapter");
   const video = page.getByTestId("homepage-hero-video");
@@ -164,10 +168,15 @@ test("homepage scrubs its pinned video through the story and pauses for reduced 
     chapter.locator(".cinema-pin").evaluate((element) =>
       Number(element.style.getPropertyValue("--hero-handoff")),
     );
+  const incomingOpacity = () =>
+    page.locator("#why-join").evaluate((element) =>
+      Number(getComputedStyle(element).opacity),
+    );
   await scrollAtProgress(0.75);
   await expect.poll(handoffProgress).toBe(0);
   await scrollAtProgress(0.85);
   await expect.poll(handoffProgress).toBeCloseTo(0.25, 1);
+  await expect.poll(incomingOpacity).toBeCloseTo(0.25, 1);
   await scrollAtProgress(0.95);
   await expect.poll(handoffProgress).toBeCloseTo(0.75, 1);
   await scrollAtProgress(1);
