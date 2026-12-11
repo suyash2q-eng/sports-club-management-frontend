@@ -215,4 +215,19 @@ test("homepage keeps coach controls and tournament rows compact", async ({
   const listBounds = await tournamentList.boundingBox();
   expect(listBounds).not.toBeNull();
   expect(listBounds!.width).toBeLessThanOrEqual(1024);
+
+  await page.getByRole("button", { name: "Close coach profile" }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "01 Football coach Football" }).click();
+  const artwork = page.locator(".coach-artwork");
+  const actionPhoto = page.locator(".coach-action-image");
+  await expect(actionPhoto).toBeVisible();
+  const [artworkBounds, imageBounds] = await Promise.all([
+    artwork.boundingBox(),
+    actionPhoto.boundingBox(),
+  ]);
+  expect(artworkBounds).not.toBeNull();
+  expect(imageBounds).not.toBeNull();
+  expect(imageBounds!.x).toBeCloseTo(artworkBounds!.x, 0);
+  expect(imageBounds!.width).toBeGreaterThanOrEqual(artworkBounds!.width * 0.98);
 });
