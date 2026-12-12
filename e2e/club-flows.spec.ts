@@ -622,6 +622,60 @@ test("coach story expands seven sourced professional portraits as visitors scrol
   await expect.poll(() => section.locator(".coach-story-visual").evaluate((element) => getComputedStyle(element).position)).toBe("relative");
 });
 
+test("coach portraits follow scroll direction without bouncing between adjacent profiles", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const expectedDown = [
+    "football",
+    "archery",
+    "athletics",
+    "cycling",
+    "table-tennis",
+    "squash",
+    "volleyball",
+  ];
+
+  const scrollThroughCoachStory = (direction: "down" | "up") => page.evaluate(async (scrollDirection) => {
+    const steps = [...document.querySelectorAll<HTMLElement>(".coach-story-step")];
+    const artwork = document.querySelector<HTMLElement>(".coach-artwork");
+    if (!steps.length || !artwork) return [];
+
+    const centerScrollPositions = steps.map((step) => {
+      const bounds = step.getBoundingClientRect();
+      return bounds.top + window.scrollY + bounds.height / 2 - window.innerHeight / 2;
+    });
+    const start = scrollDirection === "down" ? centerScrollPositions[0] : centerScrollPositions.at(-1)!;
+    const end = scrollDirection === "down" ? centerScrollPositions.at(-1)! : centerScrollPositions[0];
+    const increment = scrollDirection === "down" ? 24 : -24;
+    const observed: string[] = [];
+
+    const recordSelection = () => {
+      const sport = artwork.dataset.sport;
+      if (sport && observed.at(-1) !== sport) observed.push(sport);
+    };
+
+    window.scrollTo({ top: start, behavior: "instant" });
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    recordSelection();
+
+    for (let top = start + increment; scrollDirection === "down" ? top <= end : top >= end; top += increment) {
+      window.scrollTo({ top, behavior: "instant" });
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      recordSelection();
+    }
+
+    window.scrollTo({ top: end, behavior: "instant" });
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    recordSelection();
+    return observed;
+  }, direction);
+
+  await expect.poll(() => page.locator(".coach-story-step").count()).toBe(7);
+  await expect(await scrollThroughCoachStory("down")).toEqual(expectedDown);
+  await expect(await scrollThroughCoachStory("up")).toEqual([...expectedDown].reverse());
+});
+
 test("desktop sidebar keeps only the club mark and floats without shifting content", async ({
   page,
 }) => {

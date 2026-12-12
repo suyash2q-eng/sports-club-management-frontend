@@ -683,11 +683,24 @@ export default function HomePage() {
     if (!track || !steps?.length || !("IntersectionObserver" in window)) return;
 
     const observer = new IntersectionObserver(
-      (entries) => {
-        const activeStep = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        const coachId = activeStep?.target.getAttribute("data-coach-id");
+      () => {
+        const viewportCenter = window.innerHeight / 2;
+        let closestStep = steps[0];
+        let closestDistance = Number.POSITIVE_INFINITY;
+
+        steps.forEach((step) => {
+          const bounds = step.getBoundingClientRect();
+          const distance = viewportCenter < bounds.top
+            ? bounds.top - viewportCenter
+            : viewportCenter > bounds.bottom
+              ? viewportCenter - bounds.bottom
+              : 0;
+          if (distance >= closestDistance) return;
+          closestStep = step;
+          closestDistance = distance;
+        });
+
+        const coachId = closestStep.getAttribute("data-coach-id");
         if (coachId) setSelectedCoachId((current) => current === coachId ? current : coachId);
       },
       { rootMargin: "-36% 0px -36% 0px", threshold: [0, 0.1, 0.35, 0.7] },
