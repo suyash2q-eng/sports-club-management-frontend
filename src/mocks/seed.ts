@@ -18,7 +18,7 @@ import type {
 import { addDays, startOfWeek, toISODate } from "@/lib/dates";
 
 export const DEMO_DB_KEY = "matchday-demo-db";
-export const DEMO_DB_VERSION = 2;
+export const DEMO_DB_VERSION = 3;
 export const DEMO_SESSION_KEY = "matchday-session";
 
 export interface DemoUser extends AuthUser {
@@ -186,73 +186,80 @@ const sports: Sport[] = [
 const coaches: Coach[] = [
   {
     coach_id: 1,
-    name: "Ego Jinpachi",
+    name: "Kabir Khanna",
     age: 48,
     gender: "Male",
     phone: "9000000001",
     sport_id: 1,
     sport_name: "Football",
     experience: 22,
+    is_demo: true,
   },
   {
     coach_id: 2,
-    name: "Ego (Archery)",
+    name: "Riya Mehta",
     age: 39,
     gender: "Female",
     phone: "9000000002",
     sport_id: 6,
     sport_name: "Archery",
     experience: 16,
+    is_demo: true,
   },
   {
     coach_id: 3,
-    name: "Ego (Volleyball)",
+    name: "Neha Rao",
     age: 36,
     gender: "Female",
     phone: "9000000003",
     sport_id: 7,
     sport_name: "Volleyball",
     experience: 14,
+    is_demo: true,
   },
   {
     coach_id: 4,
-    name: "Ego (Athletics)",
+    name: "Arjun Menon",
     age: 41,
     gender: "Male",
     phone: "9000000004",
     sport_id: 5,
     sport_name: "Athletics",
     experience: 18,
+    is_demo: true,
   },
   {
     coach_id: 5,
-    name: "Ego (Cycling)",
+    name: "Aditya Patil",
     age: 34,
     gender: "Male",
     phone: "9000000005",
     sport_id: 8,
     sport_name: "Cycling",
     experience: 11,
+    is_demo: true,
   },
   {
     coach_id: 6,
-    name: "Ego (Table Tennis)",
+    name: "Ananya Shah",
     age: 31,
     gender: "Female",
     phone: "9000000006",
     sport_id: 9,
     sport_name: "Table Tennis",
     experience: 9,
+    is_demo: true,
   },
   {
     coach_id: 7,
-    name: "Ego (Squash)",
+    name: "Devika Nair",
     age: 37,
     gender: "Male",
     phone: "9000000007",
     sport_id: 10,
     sport_name: "Squash",
     experience: 13,
+    is_demo: true,
   },
   {
     coach_id: 8,

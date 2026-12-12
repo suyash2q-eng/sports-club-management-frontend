@@ -17,10 +17,124 @@ test("member access is separated from staff-only directories", async ({
     page.getByRole("link", { name: "Members", exact: true }),
   ).toHaveCount(0);
 
-  await page.goto("/members");
-  await expect(page).toHaveURL(/\/access-denied$/);
+  for (const restrictedPath of ["/members", "/memberships", "/payments"]) {
+    await page.goto(restrictedPath);
+    await expect(page).toHaveURL(/\/access-denied$/);
+    await expect(
+      page.getByRole("heading", { name: "Staff access required" }),
+    ).toBeVisible();
+  }
+
+  await page.goto("/staff");
   await expect(
-    page.getByRole("heading", { name: "Staff access required" }),
+    page.getByText("Staff details are limited to staff accounts."),
+  ).toBeVisible();
+  await expect(page.getByText("9100000005")).toHaveCount(0);
+  await expect(page.getByText("₹43,000")).toHaveCount(0);
+});
+
+test("staff can search, filter, and open linked member profile records", async ({
+  page,
+}) => {
+  await signIn(page, "staff");
+  await page.goto("/members");
+
+  await expect(page.getByRole("button", { name: "Directory" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByRole("heading", { name: "Aarav Mehta" })).toBeVisible();
+  await page.getByRole("button", { name: /Diya Sharma/ }).click();
+  await expect(page.getByRole("heading", { name: "Diya Sharma" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Membership history" })).toBeVisible();
+  await expect(
+    page
+      .getByRole("complementary", { name: "Diya Sharma member profile" })
+      .getByRole("link", { name: "Attendance" }),
+  ).toBeVisible();
+
+  const search = page.getByRole("searchbox", { name: "Search member directory" });
+  await search.fill("Aarav");
+  await expect(page.locator(".member-roster-card")).toHaveCount(1);
+  await page.getByLabel("SPORT IN ATTENDANCE").selectOption("Football");
+  await expect(page.getByRole("heading", { name: "Aarav Mehta" })).toBeVisible();
+  await page.getByLabel("SPORT IN ATTENDANCE").selectOption("Cricket");
+  await expect(page.getByRole("heading", { name: "Nothing matches these filters." })).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.locator(".member-roster-card")).toHaveCount(18);
+
+  await page.getByRole("button", { name: "List view" }).click();
+  await expect(
+    page.getByRole("region", { name: /table; horizontally scroll to see all columns/ }),
+  ).toBeVisible();
+});
+
+test("coach profiles use professional seed names, assessment labels, and session links", async ({
+  page,
+}) => {
+  await signIn(page, "staff");
+  await page.goto("/coaches");
+
+  await expect(page.getByRole("heading", { name: "Kabir Khanna" })).toBeVisible();
+  await page.getByRole("button", { name: /Riya Mehta/ }).click();
+  await expect(page.getByRole("heading", { name: "Riya Mehta" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Training calendar" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Facilities" })).toBeVisible();
+  await expect(page.getByText(/not measured or verified coach assessments/i)).toBeVisible();
+  await expect(page.getByText(/Ego Jinpachi|SCOUTING PARAMETERS|RANK BANDS/i)).toHaveCount(0);
+});
+
+test("tournament showcase uses scheduled dates without inventing a countdown", async ({
+  page,
+}) => {
+  await signIn(page, "staff");
+  await page.goto("/tournaments");
+
+  await expect(page.getByRole("heading", { name: "Hoop Fest 3x3" })).toBeVisible();
+  await expect(page.getByText(/days until start/i)).toHaveCount(0);
+  await expect(page.getByText("Hoop Arena", { exact: true })).toBeVisible();
+});
+
+test("staff membership page leads with plans and searchable subscription details", async ({
+  page,
+}) => {
+  await signIn(page, "staff");
+  await page.goto("/memberships");
+
+  await expect(page.getByRole("button", { name: "Plan overview" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByRole("button", { name: /Bronze OFF-PEAK/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Silver ALL-DAY/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Gold Most popular/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /₹10 \/ 30 days/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /₹25 \/ 30 days/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /₹50 \/ 30 days/ })).toBeVisible();
+  await expect(page.getByText("Aarav Mehta").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Payment review" })).toBeVisible();
+});
+
+test("staff payment center keeps stored statuses and pending approval actions clear", async ({
+  page,
+}) => {
+  await signIn(page, "staff");
+  await page.goto("/payments");
+
+  await expect(page.getByRole("button", { name: "Payment review" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByRole("region", { name: "Payment status summary" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open receipt" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reject" })).toBeVisible();
+  await expect(page.getByText(/does not initiate a payment/i)).toBeVisible();
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByText("Payment approved.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
+  await expect(
+    page.locator(".payment-detail > header").getByText("paid", { exact: true }),
   ).toBeVisible();
 });
 
@@ -102,6 +216,22 @@ test("signed-in home navigation keeps theme and sign-out on the main row", async
   expect(Math.abs(centerY(signOutBox!) - centerY(brandBox!))).toBeLessThan(4);
 });
 
+test("mobile settings menu fits the viewport and dismisses on Escape", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, "member");
+  await page.getByRole("button", { name: "Settings" }).click();
+
+  const settings = page.getByRole("button", { name: "Settings" });
+  await expect(page.getByRole("group", { name: "Theme" })).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth === innerWidth),
+  ).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(settings).toHaveAttribute("aria-expanded", "false");
+});
+
 test("homepage opens on the cinematic club hero and preserves the main sections", async ({
   page,
 }) => {
@@ -111,9 +241,45 @@ test("homepage opens on the cinematic club hero and preserves the main sections"
   await expect(page.getByTestId("homepage-hero-video")).toBeVisible();
   await expect(page.locator(".cinema-opening").getByRole("link", { name: "Explore memberships" })).toBeVisible();
   await expect(page.locator(".cinema-opening").getByRole("link", { name: "Open club portal" })).toBeVisible();
+  await expect(page.locator(".cinema-numbers")).toHaveCSS("opacity", "0");
   await expect(page.getByRole("heading", { name: "More than a place to train." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Choose a membership" })).toBeVisible();
   await expect(page.getByTestId("tournament-list")).toBeVisible();
+  await expect(page.getByRole("link", { name: "View event" }).first()).toHaveAttribute("href", "#login");
+  await expect(
+    page.getByRole("contentinfo").getByRole("link", { name: "Admin", exact: true }),
+  ).toHaveCount(0);
+});
+
+test("homepage feature selector shows real photography and animates every scene", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator("#why-join").scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => page.locator("#why-join").evaluate((section) => (section as HTMLElement).inert))
+    .toBe(false);
+
+  const visual = page.locator(".why-visual");
+  const photo = visual.locator(".why-photo");
+  await expect(photo).toHaveAttribute("src", "/images/homepage-coaching.jpg");
+  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(photo).toHaveCSS("animation-name", "feature-media-in");
+  await expect(visual.locator(".why-motion")).toHaveAttribute("data-scene", "coaching");
+  await expect(visual.locator(".why-motion")).toHaveCSS("animation-name", "why-scene-enter");
+  await expect(visual.locator(".why-route").first()).toHaveCSS("animation-name", "route-travel");
+
+  await page.getByRole("button", { name: /Room to play/ }).click();
+  await expect(photo).toHaveAttribute("src", "/images/homepage-courts.jpg");
+  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(visual.locator(".why-motion")).toHaveAttribute("data-scene", "space");
+  await expect(visual.locator(".why-motion")).toHaveCSS("animation-name", "why-scene-enter");
+
+  await page.getByRole("button", { name: /Club life/ }).click();
+  await expect(photo).toHaveAttribute("src", "/images/homepage-club-team.jpg");
+  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(visual.locator(".why-motion")).toHaveAttribute("data-scene", "club");
+  await expect(visual.locator(".why-motion")).toHaveCSS("animation-name", "why-scene-enter");
 });
 
 test("homepage scrubs its pinned video through the story and pauses for reduced motion", async ({
@@ -174,9 +340,15 @@ test("homepage scrubs its pinned video through the story and pauses for reduced 
     );
   await scrollAtProgress(0.75);
   await expect.poll(handoffProgress).toBe(0);
+  await expect
+    .poll(() => page.locator("#why-join").evaluate((element) => (element as HTMLElement).inert))
+    .toBe(true);
   await scrollAtProgress(0.85);
   await expect.poll(handoffProgress).toBeCloseTo(0.25, 1);
   await expect.poll(incomingOpacity).toBeCloseTo(0.25, 1);
+  await expect
+    .poll(() => page.locator("#why-join").evaluate((element) => (element as HTMLElement).inert))
+    .toBe(false);
   await scrollAtProgress(0.95);
   await expect.poll(handoffProgress).toBeCloseTo(0.75, 1);
   await scrollAtProgress(1);
@@ -220,12 +392,12 @@ test("homepage keeps coach controls and tournament rows compact", async ({
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/");
 
-  await page.getByRole("button", { name: "02 Archery coach Archery" }).click();
+  await page.getByRole("button", { name: /Riya Mehta Archery/ }).click();
   const coachButton = page.getByRole("button", { name: "View coach profile" });
   await expect(coachButton).toBeVisible();
   await coachButton.click();
   await expect(
-    page.getByRole("dialog", { name: "Archery coach" }),
+    page.getByRole("dialog", { name: "Riya Mehta" }),
   ).toBeVisible();
 
   const tournamentList = page.getByTestId("tournament-list");
@@ -235,7 +407,7 @@ test("homepage keeps coach controls and tournament rows compact", async ({
 
   await page.getByRole("button", { name: "Close coach profile" }).click();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "01 Football coach Football" }).click();
+  await page.getByRole("button", { name: /Kabir Khanna Football/ }).click();
   const artwork = page.locator(".coach-artwork");
   const actionPhoto = page.locator(".coach-action-image");
   await expect(actionPhoto).toBeVisible();
@@ -247,4 +419,143 @@ test("homepage keeps coach controls and tournament rows compact", async ({
   expect(imageBounds).not.toBeNull();
   expect(imageBounds!.x).toBeCloseTo(artworkBounds!.x, 0);
   expect(imageBounds!.width).toBeGreaterThanOrEqual(artworkBounds!.width * 0.98);
+});
+
+test("desktop sidebar keeps only the club mark and floats without shifting content", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, "staff");
+  await page.goto("/dashboard");
+
+  const rail = page.locator(".rail");
+  const main = page.locator(".main-area");
+  const toggle = rail.getByRole("button", { name: "Expand navigation" });
+  await page.mouse.move(900, 400);
+  await expect(rail).toHaveCSS("width", "84px");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  const collapsedMain = await main.boundingBox();
+  expect(collapsedMain).not.toBeNull();
+  await expect(rail.getByText("SPORTS CLUB", { exact: true })).toHaveCount(0);
+
+  await page.mouse.move(40, 500);
+  await expect(rail).toHaveCSS("width", "84px");
+  await toggle.click();
+  await expect(rail).toHaveClass(/is-expanded/);
+  await expect(rail.getByRole("button", { name: "Collapse navigation" })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(rail).toHaveCSS("width", "252px");
+  const [expandedRail, centeredBrand] = await Promise.all([
+    rail.boundingBox(),
+    rail.locator(".brand-badge").boundingBox(),
+  ]);
+  expect(expandedRail).not.toBeNull();
+  expect(centeredBrand).not.toBeNull();
+  expect(Math.abs(expandedRail!.x + expandedRail!.width / 2 - centeredBrand!.x - centeredBrand!.width / 2)).toBeLessThan(1);
+
+  await page.mouse.move(900, 400);
+  await expect(rail).toHaveCSS("width", "252px");
+  const expandedMain = await main.boundingBox();
+  expect(expandedMain).not.toBeNull();
+  expect(expandedMain!.x).toBeCloseTo(collapsedMain!.x, 0);
+
+  await rail.getByRole("button", { name: "Collapse navigation" }).click();
+  await expect(rail).toHaveCSS("width", "84px");
+  const finalMain = await main.boundingBox();
+  expect(finalMain).not.toBeNull();
+  expect(finalMain!.x).toBeCloseTo(collapsedMain!.x, 0);
+
+  const expandButton = rail.getByRole("button", { name: "Expand navigation" });
+  await expandButton.focus();
+  await expect(rail).toHaveCSS("width", "84px");
+  await page.keyboard.press("Enter");
+  await expect(rail).toHaveCSS("width", "252px");
+  await page.keyboard.press("Space");
+  await expect(rail).toHaveCSS("width", "84px");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect
+    .poll(() => rail.evaluate((element) => getComputedStyle(element).transitionDuration))
+    .toMatch(/^(0s)(, 0s)*$/);
+});
+
+test("authenticated route transitions support browser Back and Forward", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, "staff");
+  await expect(page.getByRole("heading", { name: "The club, in play." })).toBeVisible();
+  await page.evaluate(() => window.scrollTo({ top: 420, behavior: "instant" }));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(420);
+
+  const navigation = page.getByRole("complementary", { name: "Main navigation" });
+  await navigation.getByRole("link", { name: "Coaches" }).click();
+  await expect(page).toHaveURL(/\/coaches$/);
+  await expect(page.getByRole("heading", { name: "Coaches" })).toBeVisible();
+  await navigation.getByRole("link", { name: "Sports" }).click();
+  await expect(page).toHaveURL(/\/sports$/);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/coaches$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(420);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/coaches$/);
+});
+
+test("staff workspaces remain within a 390px viewport with hidden scrollbars", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, "staff");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const rail = page.locator(".rail");
+  await expect(rail).toHaveClass(/is-open/);
+  const [openRail, centeredBrand] = await Promise.all([
+    rail.boundingBox(),
+    rail.locator(".brand-badge").boundingBox(),
+  ]);
+  expect(openRail).not.toBeNull();
+  expect(centeredBrand).not.toBeNull();
+  expect(Math.abs(openRail!.x + openRail!.width / 2 - centeredBrand!.x - centeredBrand!.width / 2)).toBeLessThan(1);
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe("hidden");
+  await page.keyboard.press("Escape");
+  await expect(rail).not.toHaveClass(/is-open/);
+  expect(await page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.keyboard.press("Escape");
+
+  const routes = [
+    ["/dashboard", "Dashboard"],
+    ["/members", "Members"],
+    ["/coaches", "Coaches"],
+    ["/staff", "Staff"],
+    ["/sports", "Sports"],
+    ["/facilities", "Facilities"],
+    ["/equipment", "Equipment"],
+    ["/sessions", "Training Sessions"],
+    ["/attendance", "Attendance"],
+    ["/tournaments", "Tournaments"],
+    ["/registrations", "Registrations"],
+    ["/memberships", "Memberships"],
+    ["/payments", "Payments"],
+  ] as const;
+
+  for (const [route, title] of routes) {
+    await page.goto(route);
+    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth === innerWidth),
+      `${route} must not create page-level horizontal overflow`,
+    ).toBe(true);
+    expect(
+      await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth),
+      `${route} should retain scrolling without a visible scrollbar`,
+    ).toBe("none");
+  }
 });

@@ -29,6 +29,7 @@ export interface Coach {
   sport_id: number;
   sport_name: string;
   experience: number;
+  is_demo?: boolean;
 }
 
 export interface Staff {

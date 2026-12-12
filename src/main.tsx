@@ -12,6 +12,10 @@ import "./styles/index.css";
 import "./styles/shell.css";
 import "./styles/homepage.css";
 import "./styles/scrollbars.css";
+import "./styles/members.css";
+import "./styles/coaches.css";
+import "./styles/memberships.css";
+import "./styles/payments.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {

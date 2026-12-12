@@ -1,5 +1,12 @@
-import { lazy, Suspense } from "react";
-import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from "react";
+import {
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useNavigationType,
+} from "react-router-dom";
 import { AppShell } from "@/components/AppShell";
 import { LoadingState } from "@/components/ui/States";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -64,16 +71,56 @@ function LegacyOrNotFound() {
   );
 }
 
+function RouteScrollManager() {
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const positions = useRef(new Map<string, number>());
+  const currentKey = useRef(location.key);
+
+  useEffect(() => {
+    const previousRestoration = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    const savePosition = () => {
+      positions.current.set(currentKey.current, window.scrollY);
+    };
+    window.addEventListener("scroll", savePosition, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", savePosition);
+      window.history.scrollRestoration = previousRestoration;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const previousKey = currentKey.current;
+    if (previousKey !== location.key) {
+      if (!positions.current.has(previousKey)) {
+        positions.current.set(previousKey, window.scrollY);
+      }
+    }
+    currentKey.current = location.key;
+    const nextPosition =
+      navigationType === "POP" ? positions.current.get(location.key) ?? 0 : 0;
+    const frame = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: nextPosition, behavior: "instant" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [location.key, navigationType]);
+
+  return null;
+}
+
 export default function App() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-vh-100 d-flex align-items-center justify-content-center">
-          <LoadingState label="Opening the clubhouse…" />
-        </div>
-      }
-    >
-      <Routes>
+    <>
+      <RouteScrollManager />
+      <Suspense
+        fallback={
+          <div className="min-vh-100 d-flex align-items-center justify-content-center">
+            <LoadingState label="Opening the clubhouse…" />
+          </div>
+        }
+      >
+        <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<AuthOnly mode="login" />} />
         <Route path="/signup" element={<AuthOnly mode="signup" />} />
@@ -131,7 +178,8 @@ export default function App() {
           </Route>
         </Route>
         <Route path="*" element={<LegacyOrNotFound />} />
-      </Routes>
-    </Suspense>
+        </Routes>
+      </Suspense>
+    </>
   );
 }

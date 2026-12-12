@@ -8,6 +8,7 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { formatDate, formatDayNumber } from "@/lib/dates";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Icon as BootstrapIcon } from "@/components/ui/Icon";
+import { SportDiagram } from "@/components/SportDiagram";
 import { errorMessage } from "@/services";
 import type { Coach } from "@/types";
 import { getChapterProgress, getVideoTime } from "./homeScroll";
@@ -17,66 +18,26 @@ const sportCards = [
   {
     name: "Football",
     detail: "Turf pitches",
-    image: "/images/sport-football.jpg",
     copy: "Find your side of the game, from training to matchday.",
   },
   {
     name: "Tennis",
     detail: "Clay and hard courts",
-    image: "/images/sport-tennis.jpg",
     copy: "Build your game with court time and coaching.",
   },
   {
     name: "Swimming",
     detail: "50-metre pool",
-    image: "/images/sport-swimming.jpg",
     copy: "Make room for lane sessions and all four strokes.",
   },
   {
     name: "Basketball",
     detail: "Indoor court",
-    image: "/images/sport-basketball.jpg",
     copy: "Get a run in, work on your shot, bring your team.",
   },
 ];
 
 const featuredCoachSportIds = new Set([1, 5, 6, 7, 8, 9, 10]);
-const coachProfiles: Record<number, { bio: string; lab: string }> = {
-  1: {
-    bio: "Leads the football programme, from decision-making drills to finishing under pressure.",
-    lab: "Tactical & Striker Lab",
-  },
-  6: {
-    bio: "Builds repeatable aim through breath, stance, and release.",
-    lab: "Precision Range",
-  },
-  7: {
-    bio: "Works on serve placement, court rotation, and communication.",
-    lab: "Net Play Studio",
-  },
-  5: {
-    bio: "Focuses on sprint mechanics, pacing, and efficient movement.",
-    lab: "Track Performance Lab",
-  },
-  8: {
-    bio: "Teaches cadence, pacing, and confident group riding.",
-    lab: "Endurance Circuit",
-  },
-  9: {
-    bio: "Sharpens reaction and placement through focused rally practice.",
-    lab: "Rally & Reflex Lab",
-  },
-  10: {
-    bio: "Combines court movement, recovery, and attacking shot selection.",
-    lab: "Court Movement Lab",
-  },
-};
-
-function getCoachDisplayName(coach: Coach) {
-  return /^ego(?:\s|$)/i.test(coach.name)
-    ? `${coach.sport_name} coach`
-    : coach.name;
-}
 
 function getCoachInitials(name: string) {
   return name
@@ -88,31 +49,41 @@ function getCoachInitials(name: string) {
     .toUpperCase();
 }
 
-const features = [
+interface HomepageFeature {
+  title: string;
+  copy: string;
+  image: string | null;
+  imageWidth?: number;
+  imageHeight?: number;
+  scene: string;
+  caption: string;
+}
+
+const features: HomepageFeature[] = [
   {
     title: "Coaching",
     copy: "Work with specialists across the club, from your first session to matchday.",
-    image: "/images/matchday-football-action.jpg",
-    imageWidth: 1200,
-    imageHeight: 1229,
+    image: "/images/homepage-coaching.jpg",
+    imageWidth: 1600,
+    imageHeight: 1067,
     scene: "coaching",
     caption: "Find the next gear",
   },
   {
     title: "Room to play",
     copy: "Move between turf, courts, the pool, and spaces to recover.",
-    image: "/images/sport-tennis.jpg",
-    imageWidth: 512,
-    imageHeight: 286,
+    image: "/images/homepage-courts.jpg",
+    imageWidth: 1600,
+    imageHeight: 1067,
     scene: "space",
     caption: "Find your court",
   },
   {
     title: "Club life",
     copy: "Join seasonal leagues and tournaments alongside your regular training.",
-    image: "/images/sport-basketball.jpg",
-    imageWidth: 512,
-    imageHeight: 279,
+    image: "/images/homepage-club-team.jpg",
+    imageWidth: 1600,
+    imageHeight: 1067,
     scene: "club",
     caption: "Make it a team sport",
   },
@@ -130,7 +101,7 @@ function Icon({
 
 function FeatureMotion({ scene }: { scene: string }) {
   return (
-    <svg className="why-motion" viewBox="0 0 720 480" fill="none" aria-hidden="true">
+    <svg className="why-motion" data-scene={scene} viewBox="0 0 720 480" fill="none" aria-hidden="true">
       <path className="why-boundary" d="M48 38h624v404H48z" />
       {scene === "coaching" ? (
         <g className="why-play">
@@ -481,7 +452,6 @@ function CoachSpotlight({
     };
   }, [coach, onClose]);
   if (!coach) return null;
-  const profile = coachProfiles[coach.sport_id] || coachProfiles[1];
   return (
     <div
       className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
@@ -528,7 +498,7 @@ function CoachSpotlight({
           <div className="flex justify-center md:col-span-4">
             <div className="coach-modal-image flex aspect-square w-full max-w-[260px] items-center justify-center overflow-hidden p-3">
               <span className="coach-initial-mark" aria-hidden="true">
-                {getCoachInitials(getCoachDisplayName(coach))}
+                {getCoachInitials(coach.name)}
               </span>
               <span className="sr-only">Coach portrait unavailable.</span>
             </div>
@@ -536,23 +506,23 @@ function CoachSpotlight({
           <div className="space-y-4 md:col-span-8">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 font-label-md text-label-md tracking-widest text-inverse-primary">
               <span className="h-2 w-2 rounded-full bg-inverse-primary" />
-              HEAD COACH · {coach.sport_name.toUpperCase()}
+              CLUB COACH · {coach.sport_name.toUpperCase()}
             </span>
             <h2
               id="modal-coach-name"
               className="font-headline-lg text-headline-lg"
             >
-              {getCoachDisplayName(coach)}
+              {coach.name}
             </h2>
             <p className="max-w-2xl font-body-lg text-body-lg text-surface-variant">
-              {profile.bio}
+              Specialization and certifications are not listed in this coach record.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <span className="rounded-full bg-white/10 px-4 py-2 font-label-md text-label-md text-inverse-primary">
                 {coach.experience} yrs experience
               </span>
               <span className="rounded-full bg-white/10 px-4 py-2 font-label-md text-label-md">
-                {profile.lab}
+                Coach ID #{coach.coach_id}
               </span>
               <a
                 href="#memberships"
@@ -696,6 +666,7 @@ export default function HomePage() {
     let stage: typeof cinemaStage = "opening";
     let scrolled = false;
     const nextSection = document.getElementById("why-join");
+    if (nextSection) nextSection.inert = !prefersReducedMotion;
     const update = () => {
       const nextScrolled = window.scrollY > 40;
       if (nextScrolled !== scrolled) {
@@ -717,9 +688,11 @@ export default function HomePage() {
       pin.style.setProperty("--hero-handoff-y", `${(1 - handoff) * 18}px`);
       if (nextSection) {
         if (prefersReducedMotion) {
+          nextSection.inert = false;
           nextSection.style.removeProperty("--hero-handoff");
           nextSection.style.removeProperty("--hero-handoff-y");
         } else {
+          nextSection.inert = handoff < 0.15;
           nextSection.style.setProperty("--hero-handoff", String(handoff));
           nextSection.style.setProperty("--hero-handoff-y", `${(1 - handoff) * 18}px`);
         }
@@ -1028,17 +1001,19 @@ export default function HomePage() {
             </div>
           </div>
           <div className="why-visual" data-scene={features[activeFeature].scene}>
-            <img
-              key={features[activeFeature].image}
-              className="why-photo"
-              src={features[activeFeature].image}
-              alt=""
-              width={features[activeFeature].imageWidth}
-              height={features[activeFeature].imageHeight}
-              loading="lazy"
-            />
+            {features[activeFeature].image ? (
+              <img
+                key={features[activeFeature].image}
+                className="why-photo"
+                src={features[activeFeature].image ?? undefined}
+                alt=""
+                width={features[activeFeature].imageWidth}
+                height={features[activeFeature].imageHeight}
+                loading="lazy"
+              />
+            ) : null}
             <div className="why-photo-shade" aria-hidden="true" />
-            <FeatureMotion scene={features[activeFeature].scene} />
+            <FeatureMotion key={features[activeFeature].scene} scene={features[activeFeature].scene} />
             <div className="why-visual-caption" aria-live="polite">
               <span>0{activeFeature + 1} / 03</span>
               <strong key={features[activeFeature].caption}>{features[activeFeature].caption}</strong>
@@ -1056,28 +1031,33 @@ export default function HomePage() {
             </p>
           </div>
           <div className="grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
-            {sportCards.map((sport) => (
-              <a
-                key={sport.name}
-                href="/sports"
-                className="group flex min-w-0 flex-col text-inherit no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-              >
-                <div className="aspect-[4/3] overflow-hidden bg-surface-container-low">
-                  <img
-                    className="sport-photo h-full w-full object-cover"
-                    src={sport.image}
-                  alt={`${sport.name} facility`}
-                  />
-                </div>
-                <div className="mt-4 border-t border-outline-variant/50 pt-3">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-                    <h3 className="font-headline-sm text-headline-sm">{sport.name}</h3>
-                    <span className="text-xs text-on-surface-variant">{sport.detail}</span>
+            {sportCards.map((sport) => {
+              const record = clubSports.find((item) => item.sport_name === sport.name);
+              return (
+                <a
+                  key={sport.name}
+                  href="/sports"
+                  className="group flex min-w-0 flex-col text-inherit no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+                >
+                  <div className="homepage-sport-diagram aspect-[4/3] overflow-hidden bg-surface-container-low">
+                    {record ? (
+                      <SportDiagram sport={record} />
+                    ) : (
+                      <div className="homepage-sport-unavailable">
+                        {sportsQuery.isLoading ? "Loading programme diagram…" : "Programme diagram is not available"}
+                      </div>
+                    )}
                   </div>
-                  <p className="mt-2 text-sm text-on-surface-variant">{sport.copy}</p>
-                </div>
-              </a>
-            ))}
+                  <div className="mt-4 border-t border-outline-variant/50 pt-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                      <h3 className="font-headline-sm text-headline-sm">{sport.name}</h3>
+                      <span className="text-xs text-on-surface-variant">{sport.detail}</span>
+                    </div>
+                    <p className="mt-2 text-sm text-on-surface-variant">{sport.copy}</p>
+                  </div>
+                </a>
+              );
+            })}
           </div>
         </section>
 
@@ -1111,29 +1091,28 @@ export default function HomePage() {
                   />
                 ) : (
                   <span className="coach-initial-mark" aria-hidden="true">
-                    {getCoachInitials(getCoachDisplayName(selectedCoach))}
+                    {getCoachInitials(selectedCoach.name)}
                   </span>
                 )
               ) : <span className="coach-loading">Loading the roster…</span>}
               <span className="coach-art-caption">Matchday / {selectedCoach?.sport_name || "Club"}</span>
             </div>
             <div className="coach-profile" aria-live="polite" aria-atomic="true">
-              {selectedCoach ? (() => {
-                const profile = coachProfiles[selectedCoach.sport_id] || coachProfiles[1];
-                return <>
-                  <p className="coach-specialty"><span>{String(selectedCoachIndex + 1).padStart(2, "0")}</span>{selectedCoach.sport_name} / specialist coach</p>
-                  <h3 key={selectedCoach.coach_id} className="coach-name">{getCoachDisplayName(selectedCoach)}</h3>
-                  <p key={`${selectedCoach.coach_id}-bio`} className="coach-bio">{profile.bio}</p>
+              {selectedCoach ? (
+                <>
+                  <p className="coach-specialty"><span>{String(selectedCoachIndex + 1).padStart(2, "0")}</span>Current club coach record / {selectedCoach.sport_name}</p>
+                  <h3 key={selectedCoach.coach_id} className="coach-name">{selectedCoach.name}</h3>
+                  <p key={`${selectedCoach.coach_id}-bio`} className="coach-bio">Specialization and certifications are not listed in this coach record.</p>
                   <div className="coach-facts">
                     <span><strong>{selectedCoach.experience}</strong> years coaching</span>
-                    <span>{profile.lab}</span>
+                    <span>Coach ID #{selectedCoach.coach_id}</span>
                   </div>
                   <div className="coach-actions">
                     <button type="button" onClick={() => setActiveCoach(selectedCoach)}>View coach profile</button>
                     <Link to="/coaches">Explore coaching <Icon>arrow_forward</Icon></Link>
                   </div>
-                </>;
-              })() : <p className="coach-loading-copy">Loading the coaching team…</p>}
+                </>
+              ) : <p className="coach-loading-copy">Loading the coaching team…</p>}
             </div>
           </div>
           <div className="coach-roster" role="group" aria-label="Select a coach">
@@ -1146,7 +1125,7 @@ export default function HomePage() {
                 onClick={() => setSelectedCoachId(coach.coach_id)}
               >
                 <span className="coach-roster-index">{String(index + 1).padStart(2, "0")}</span>
-                <span className="coach-roster-name">{getCoachDisplayName(coach)}</span>
+                <span className="coach-roster-name">{coach.name}</span>
                 <span className="coach-roster-sport">{coach.sport_name}</span>
               </button>
             ))}
@@ -1270,10 +1249,10 @@ export default function HomePage() {
                 </div>
                 <a
                   className="fixture-register"
-                  href={user ? "/dashboard" : "#login"}
+                  href={user ? "/tournaments" : "#login"}
                   onClick={!user ? openLogin : undefined}
                 >
-                  Register squad <Icon>arrow_outward</Icon>
+                  View event <Icon>arrow_outward</Icon>
                 </a>
               </li>
             ))}
@@ -1316,7 +1295,6 @@ export default function HomePage() {
           <a href="#coaches">Coaches</a>
           <a href="#tournaments">Tournaments</a>
           {user ? <Link to="/dashboard">Dashboard</Link> : <><Link to="/login">Sign in</Link><Link to="/signup">Create account</Link></>}
-          <a href={import.meta.env.VITE_ADMIN_URL || "/admin/"}>Admin</a>
         </nav>
         <p>© 2026 Sports Club, Mumbai</p>
       </footer>

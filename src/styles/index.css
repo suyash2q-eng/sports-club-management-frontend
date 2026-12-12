@@ -90,13 +90,6 @@ body {
   text-wrap: balance;
 }
 
-.no-scrollbar {
-  scrollbar-width: none;
-}
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
 .demo-ribbon {
   background: linear-gradient(90deg, #f8f0e1, #fff4d6);
   border-bottom: 1px solid #e9d9ae;
@@ -114,7 +107,7 @@ body {
   padding: 0 16px;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 8px;
   box-shadow: var(--shadow-soft);
 }
 .app-search > i {

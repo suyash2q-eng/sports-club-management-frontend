@@ -16,7 +16,7 @@ const primaryLinks: NavItem[] = [
 const directoryLinks: NavItem[] = [
   { to: "/members", label: "Members", icon: "bi-people-fill", staffOnly: true },
   { to: "/coaches", label: "Coaches", icon: "bi-person-badge-fill" },
-  { to: "/staff", label: "Staff", icon: "bi-person-workspace" },
+  { to: "/staff", label: "Staff", icon: "bi-person-workspace", staffOnly: true },
 ];
 const facilityLinks: NavItem[] = [
   { to: "/sports", label: "Sports", icon: "bi-dribbble" },
@@ -65,7 +65,7 @@ const titleByPath: Record<string, string> = {
 const descriptionByPath: Record<string, string> = {
   "/dashboard": "Club overview and live operations",
   "/members": "Member directory, profiles and contact details",
-  "/coaches": "Coaching team and sport assignments",
+  "/coaches": "Coach profiles, illustrative parameters and current club records",
   "/staff": "Club staff directory and roles",
   "/sports": "Sports programmes offered by the club",
   "/facilities": "Venues, pitches and facilities",
@@ -97,7 +97,6 @@ function NavGroup({
             key={link.to}
             to={link.to}
             onClick={onNavigate}
-            title={link.label}
             aria-label={link.label}
             className={({ isActive }) =>
               `rail-link${isActive ? " active" : ""}`
@@ -120,6 +119,7 @@ export function AppShell() {
     open: false,
     locationKey: location.key,
   });
+  const [desktopRailOpen, setDesktopRailOpen] = useState(false);
   const [settingsLocationKey, setSettingsLocationKey] = useState<string | null>(
     null,
   );
@@ -151,6 +151,25 @@ export function AppShell() {
     };
   }, [drawerOpen, location.key]);
 
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSettingsLocationKey(null);
+    };
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      const menu = document.querySelector(".app-menu");
+      if (menu && event.target instanceof Node && !menu.contains(event.target)) {
+        setSettingsLocationKey(null);
+      }
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+    };
+  }, [settingsOpen]);
+
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const term = search.trim();
@@ -173,6 +192,7 @@ export function AppShell() {
 
   return (
     <div className="app-shell">
+      <a className="app-skip-link" href="#app-main">Skip to main content</a>
       <button
         type="button"
         className={`rail-backdrop${drawerOpen ? " is-open" : ""}`}
@@ -180,14 +200,13 @@ export function AppShell() {
         onClick={() => setDrawerOpen(false)}
       />
       <aside
-        className={`rail${drawerOpen ? " is-open" : ""}`}
+        className={`rail${drawerOpen ? " is-open" : ""}${desktopRailOpen ? " is-expanded" : ""}`}
         aria-label="Main navigation"
       >
         <div className="rail-brand">
           <NavLink
             className="brand-badge text-decoration-none"
             to="/"
-            title="Club home"
             aria-label="Club home"
           >
             <img
@@ -203,7 +222,25 @@ export function AppShell() {
             aria-label="Close navigation"
           />
         </div>
-        <nav className="rail-nav">
+        <button
+          type="button"
+          className="rail-toggle d-none d-lg-flex"
+          aria-controls="app-navigation"
+          aria-expanded={desktopRailOpen}
+          aria-label={desktopRailOpen ? "Collapse navigation" : "Expand navigation"}
+          title={desktopRailOpen ? "Collapse navigation" : "Expand navigation"}
+          onClick={() => setDesktopRailOpen((open) => !open)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            {desktopRailOpen ? (
+              <path d="m14 5-7 7 7 7M21 5v14" />
+            ) : (
+              <path d="m10 5 7 7-7 7M3 5v14" />
+            )}
+          </svg>
+          <span>{desktopRailOpen ? "Collapse navigation" : "Expand navigation"}</span>
+        </button>
+        <nav id="app-navigation" className="rail-nav">
           {groups.map((links, index) => (
             <div className="contents" key={index}>
               {index > 0 ? (
@@ -224,7 +261,6 @@ export function AppShell() {
               href={import.meta.env.VITE_ADMIN_URL || "/admin/"}
               target="_blank"
               rel="noreferrer"
-              title="Admin panel"
               aria-label="Admin panel"
             >
               <i className="bi bi-shield-lock-fill" aria-hidden="true" />
@@ -234,7 +270,6 @@ export function AppShell() {
             <NavLink
               className="rail-link"
               to="/"
-              title="Club home"
               aria-label="Club home"
             >
               <i className="bi bi-house-fill" aria-hidden="true" />
@@ -410,7 +445,6 @@ export function AppShell() {
             <button
               className="utility-btn"
               type="button"
-              title="Sign out"
               aria-label="Sign out"
               onClick={() => void signOut()}
             >
@@ -419,7 +453,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="content">
+        <main id="app-main" tabIndex={-1} className="content">
           <div className="page-head">
             <div>
               <h1 className="page-title">{title}</h1>
@@ -429,7 +463,9 @@ export function AppShell() {
               </p>
             </div>
           </div>
-          <Outlet />
+          <div key={location.pathname} className="app-route-view">
+            <Outlet />
+          </div>
         </main>
         <footer className="footer-bar">
           Matchday FC · Sports Club Management · React + DRF

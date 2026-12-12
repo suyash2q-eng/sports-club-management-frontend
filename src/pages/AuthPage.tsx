@@ -66,7 +66,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
     "w-full rounded-xl border border-outline-variant/70 bg-surface-container-low py-3 pl-11 pr-4 font-body-md text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:bg-surface-container-lowest focus:outline-none focus:ring-[3px] focus:ring-primary/15";
   const asideTitle = isLogin
     ? "Welcome back to the Matchday FC club hub."
-    : "Join Matchday FC and step onto the pitch.";
+    : "Join Matchday FC and find your sport.";
   const asideCopy = isLogin
     ? "Sign in to view your upcoming training sessions, membership status, payments, and tournament updates."
     : "Create your member account to follow training sessions, register for tournaments, and track club activity.";
@@ -141,9 +141,9 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
               </p>
               <div className="grid gap-3 pt-2 sm:grid-cols-3">
                 {[
-                  ["01 · ARENAS", "12 sports"],
-                  ["02 · STAFF", "48 coaches"],
-                  ["03 · CLUB", "2,400+ members"],
+                  ["CLUB PROGRAMMES", "Sports and facilities"],
+                  ["TRAINING", "Sessions and coaching"],
+                  ["MEMBERSHIP", "Plans and competitions"],
                 ].map(([label, value]) => (
                   <div key={label} className="rounded-lg bg-white/10 p-3.5">
                     <p className="font-label-sm text-label-sm text-inverse-primary">
@@ -180,7 +180,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
                   <p className="mt-1 font-body-md text-body-md text-on-surface-variant">
                     {isLogin
                       ? "Access your sports club account."
-                      : "Set up your Matchday FC login in seconds."}
+                      : "Create a member account to follow your club activity."}
                   </p>
                 </div>
                 {!isLogin ? (

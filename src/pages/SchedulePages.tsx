@@ -1,8 +1,11 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Modal } from "@/components/ui/Modal";
 import { LoadingState, ErrorState, EmptyState } from "@/components/ui/States";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { AttendanceHeatmap } from "@/components/AttendanceHeatmap";
+import { WeekActivityChart } from "@/components/WeekActivityChart";
+import { SportDiagram } from "@/components/SportDiagram";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useAuth } from "@/features/auth/AuthContext";
 import {
@@ -23,6 +26,7 @@ import {
   formatDayNumber,
   formatShortDate,
   formatTime,
+  formatTimeRange,
   formatWeekday,
   getWeekWindow,
   parseTimeToMinutes,
@@ -38,6 +42,7 @@ import {
   type TimedItem,
 } from "@/lib/timetable";
 import { initials } from "@/lib/dates";
+import { getDailySessionCounts } from "./dashboardMetrics";
 import type {
   Attendance,
   AttendanceStatus,
@@ -141,6 +146,28 @@ function ScheduleTabs({
   );
 }
 
+function SessionTabs({
+  view,
+  onChange,
+}: {
+  view: "week" | "agenda" | "list";
+  onChange: (view: "week" | "agenda" | "list") => void;
+}) {
+  return (
+    <div className="gantt-tabs" role="group" aria-label="Training schedule views">
+      {([
+        ["week", "Week", "bi-grid-3x3-gap"],
+        ["agenda", "Agenda", "bi-list-task"],
+        ["list", "List", "bi-list-ul"],
+      ] as const).map(([value, label, icon]) => (
+        <button key={value} type="button" aria-pressed={view === value} className={`gantt-tab${view === value ? " active" : ""}`} onClick={() => onChange(value)}>
+          <i className={`bi ${icon}`} aria-hidden="true" /> {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function TimeGrid<T>({
   days,
   hours,
@@ -150,6 +177,7 @@ function TimeGrid<T>({
   endHour,
   onCellClick,
   onEventClick,
+  eventLabel,
   eventClassName,
   event,
 }: {
@@ -161,14 +189,22 @@ function TimeGrid<T>({
   endHour: number;
   onCellClick?: (date: string, time: string) => void;
   onEventClick?: (item: T) => void;
+  eventLabel?: (item: T) => string;
   event: (item: T) => ReactNode;
   eventClassName?: (item: T) => string;
 }) {
   const timetable = buildTimetableDays(days, items, todayISO);
   const marker = nowMarker(todayISO, startHour, endHour);
+  const headerScrollRef = useRef<HTMLDivElement>(null);
+  const bodyScrollRef = useRef<HTMLDivElement>(null);
+  const syncHeaderScroll = () => {
+    if (headerScrollRef.current && bodyScrollRef.current) {
+      headerScrollRef.current.scrollLeft = bodyScrollRef.current.scrollLeft;
+    }
+  };
   return (
-    <div className="tt-scroll">
-      <div className="tt-canvas">
+    <div className="tt-scroll-shell">
+      <div className="tt-sticky-head" ref={headerScrollRef}>
         <div className="tt-head">
           <div className="tt-corner">
             <i className="bi bi-clock" />
@@ -190,6 +226,16 @@ function TimeGrid<T>({
             </div>
           ))}
         </div>
+      </div>
+      <div
+        className="tt-scroll"
+        ref={bodyScrollRef}
+        onScroll={syncHeaderScroll}
+        role="region"
+        aria-label="Weekly timetable; scroll horizontally to view all days"
+        tabIndex={0}
+      >
+        <div className="tt-canvas">
         <div className="tt-body">
           <div className="tt-times">
             {hours.map((hour) => (
@@ -238,29 +284,30 @@ function TimeGrid<T>({
                   left: `calc(${item.leftPct}% + 3px)`,
                   width: `calc(${item.widthPct}% - 6px)`,
                 };
-                return onEventClick ? (
-                  <button
-                    key={`${day.date}-${item.startMin}-${item.lane}`}
-                    type="button"
-                    className={
-                      eventClassName
-                        ? `${eventClassName(item.data as T)}${geometry.compact ? " is-compact" : ""}`
-                        : `tt-event ${colorForSport((item.data as { sport_id?: number }).sport_id || 1)}${geometry.compact ? " is-compact" : ""}`
-                    }
-                    style={style}
-                    onClick={() => onEventClick(item.data as T)}
-                  >
-                    {event(item.data as T)}
-                  </button>
-                ) : (
+                return (
                   <div
                     key={`${day.date}-${item.startMin}-${item.lane}`}
+                    role={onEventClick ? "button" : undefined}
+                    tabIndex={onEventClick ? 0 : undefined}
+                    aria-label={onEventClick ? eventLabel?.(item.data as T) : undefined}
+                    title={eventLabel?.(item.data as T)}
                     className={
                       eventClassName
                         ? `${eventClassName(item.data as T)}${geometry.compact ? " is-compact" : ""}`
                         : `tt-event ${colorForSport((item.data as { sport_id?: number }).sport_id || 1)}${geometry.compact ? " is-compact" : ""}`
                     }
                     style={style}
+                    onClick={(clickEvent) => {
+                      if (!onEventClick || (clickEvent.target as HTMLElement).closest("button, a")) return;
+                      onEventClick(item.data as T);
+                    }}
+                    onKeyDown={(keyEvent) => {
+                      if (!onEventClick || keyEvent.target !== keyEvent.currentTarget) return;
+                      if (keyEvent.key === "Enter" || keyEvent.key === " ") {
+                        keyEvent.preventDefault();
+                        onEventClick(item.data as T);
+                      }
+                    }}
                   >
                     {event(item.data as T)}
                   </div>
@@ -269,7 +316,9 @@ function TimeGrid<T>({
             </div>
           ))}
         </div>
+        </div>
       </div>
+      <p className="tt-scroll-cue" aria-hidden="true">Swipe horizontally for later days <span>↔</span></p>
     </div>
   );
 }
@@ -479,13 +528,47 @@ function SessionModal({
   );
 }
 
+function SessionDetailModal({
+  session,
+  onClose,
+}: {
+  session: TrainingSession | null;
+  onClose: () => void;
+}) {
+  return (
+    <Modal
+      open={Boolean(session)}
+      title={session?.sport_name || "Training session"}
+      subtitle={session ? `${formatDate(session.session_date)} / ${formatTimeRange(session.session_time, session.duration)}` : undefined}
+      onClose={onClose}
+      size="lg"
+      footer={<button type="button" className="btn btn-accent" onClick={onClose}>Close details</button>}
+    >
+      {session ? (
+        <div className="session-detail-sheet">
+          <SportDiagram sport={{ sport_id: session.sport_id, sport_name: session.sport_name }} />
+          <div className="session-detail-fields">
+            <div><span>COACH</span><strong>{session.coach_name}</strong></div>
+            <div><span>FACILITY</span><strong>{session.facility_name}</strong></div>
+            <div><span>DURATION</span><strong>{session.duration} minutes</strong></div>
+            <div><span>DATE</span><strong>{formatDate(session.session_date)}</strong></div>
+            <div><span>START</span><strong>{formatTime(session.session_time)}</strong></div>
+          </div>
+        </div>
+      ) : null}
+    </Modal>
+  );
+}
+
 function SessionsPage() {
   useDocumentTitle("Training Sessions");
   const { isStaff, user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const weekParam = searchParams.get("week");
   const week = getWeekWindow(weekParam);
-  const [view, setView] = useState<"week" | "list">("week");
+  const [view, setView] = useState<"week" | "agenda" | "list">(() =>
+    window.matchMedia("(max-width: 767px)").matches ? "agenda" : "week",
+  );
   const [search, setSearch] = useState("");
   const [sportFilter, setSportFilter] = useState("");
   const querySearch = useDebouncedValue(search, 220);
@@ -498,6 +581,7 @@ function SessionsPage() {
   const { notify } = useToast();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<TrainingSession | null>(null);
+  const [viewingSession, setViewingSession] = useState<TrainingSession | null>(null);
   const [createAt, setCreateAt] = useState<{
     date: string;
     time: string;
@@ -514,6 +598,7 @@ function SessionsPage() {
   const weekSessions = matchingSessions.filter((session) =>
     week.days.includes(session.session_date),
   );
+  const weekActivity = getDailySessionCounts(weekSessions, week.days);
   const totalMinutes = weekSessions.reduce(
     (sum, session) => sum + session.duration,
     0,
@@ -618,10 +703,16 @@ function SessionsPage() {
           </div>
         </div>
       </div>
-      <section className="panel">
+      <WeekActivityChart
+        days={week.days}
+        counts={weekActivity}
+        label="Sessions scheduled across the selected week"
+        currentDay={week.today}
+      />
+      <section className="panel tt-calendar-panel">
         <div className="tt-toolbar">
           <div className="d-flex align-items-center gap-3 flex-wrap">
-            <ScheduleTabs view={view} onChange={setView} label="Schedule" />
+            <SessionTabs view={view} onChange={setView} />
             <WeekControls
               weekStart={week.weekStart}
               weekEnd={week.weekEnd}
@@ -719,10 +810,12 @@ function SessionsPage() {
                   ? (date, time) => setCreateAt({ date, time })
                   : undefined
               }
-              onEventClick={
-                isStaff
-                  ? (item) => setEditing(item as TrainingSession)
-                  : undefined
+              onEventClick={(item) => {
+                if (isStaff) setEditing(item as TrainingSession);
+                else setViewingSession(item as TrainingSession);
+              }}
+              eventLabel={(item) =>
+                `${item.sport_name}, ${item.coach_name}, ${item.facility_name}, ${formatDate(item.session_date)} at ${formatTimeRange(item.session_time, item.duration)}`
               }
               event={(item) => (
                 <>
@@ -758,6 +851,27 @@ function SessionsPage() {
               </span>
             </div>
           )
+        ) : view === "agenda" ? (
+          <div className="session-agenda">
+            {week.days.map((day) => {
+              const daySessions = weekSessions.filter((session) => session.session_date === day);
+              if (!daySessions.length) return null;
+              return (
+                <section className="session-agenda-day" key={day}>
+                  <header><span>{formatDate(day, { weekday: "long", day: "2-digit", month: "short" })}</span><strong>{daySessions.length} sessions</strong></header>
+                  {daySessions.toSorted((a, b) => a.session_time.localeCompare(b.session_time)).map((session) => (
+                    <button type="button" className="session-agenda-item" key={session.session_id} onClick={() => isStaff ? setEditing(session) : setViewingSession(session)}>
+                      <time>{formatTimeRange(session.session_time, session.duration)}</time>
+                      <span className="session-agenda-sport">{session.sport_name}</span>
+                      <span className="session-agenda-details"><strong>{session.coach_name}</strong><small>{session.facility_name}</small></span>
+                      <i className="bi bi-arrow-up-right" aria-hidden="true" />
+                    </button>
+                  ))}
+                </section>
+              );
+            })}
+            {!weekSessions.length ? <EmptyState title="No training sessions this week" description="Switch weeks or clear the current filters to review other dates." /> : null}
+          </div>
         ) : (
           <div className="table-responsive">
             <table className="table table-hover align-middle">
@@ -824,6 +938,9 @@ function SessionsPage() {
         onSave={saveSession}
         onDelete={editing ? deleteSession : undefined}
       />
+      {!isStaff ? (
+        <SessionDetailModal session={viewingSession} onClose={() => setViewingSession(null)} />
+      ) : null}
     </>
   );
 }
@@ -1060,6 +1177,48 @@ function AttendanceModal({
   );
 }
 
+function AttendanceEventModal({
+  event,
+  onClose,
+}: {
+  event: AttendanceEvent | null;
+  onClose: () => void;
+}) {
+  return (
+    <Modal
+      open={Boolean(event)}
+      title={event?.session.sport_name || "Attendance details"}
+      subtitle={event ? `${formatDate(event.session.session_date)} / ${formatTimeRange(event.session.session_time, event.session.duration)}` : undefined}
+      onClose={onClose}
+      size="lg"
+      footer={<button type="button" className="btn btn-accent" onClick={onClose}>Close details</button>}
+    >
+      {event ? (
+        <div className="attendance-event-detail">
+          <SportDiagram sport={{ sport_id: event.session.sport_id, sport_name: event.session.sport_name }} />
+          <div className="attendance-event-facts">
+            <span><small>COACH</small><strong>{event.session.coach_name}</strong></span>
+            <span><small>FACILITY</small><strong>{event.session.facility_name}</strong></span>
+            <span><small>VISIBLE RECORDS</small><strong>{event.total}</strong></span>
+            <span><small>PRESENT / LATE / ABSENT</small><strong>{event.present} / {event.late} / {event.absent}</strong></span>
+          </div>
+          <div className="attendance-event-records">
+            <h3>Recorded check-ins</h3>
+            {event.records.length ? event.records.map((record) => (
+              <div className="attendance-event-record" key={record.attendance_id}>
+                <strong>{record.member_name}</strong>
+                <StatusBadge status={record.status}>{record.status}</StatusBadge>
+                <span>{record.check_in_time ? formatTime(record.check_in_time, false) : "No check-in recorded"}</span>
+                <small>{record.remarks || "No remarks"}</small>
+              </div>
+            )) : <p>No attendance rows match the current filters.</p>}
+          </div>
+        </div>
+      ) : null}
+    </Modal>
+  );
+}
+
 function AttendancePage() {
   useDocumentTitle("Attendance");
   const { isStaff, user } = useAuth();
@@ -1074,11 +1233,13 @@ function AttendancePage() {
     status: statusFilter,
     week: week.weekStart,
   });
+  const attendanceSummaryQuery = useAttendanceQuery({ week: week.weekStart });
   const sessionsQuery = useSessionsQuery({ week: week.weekStart });
   const membersQuery = useMembersQuery("");
   const { notify } = useToast();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<Attendance | null>(null);
+  const [viewingAttendance, setViewingAttendance] = useState<AttendanceEvent | null>(null);
   const [createAt, setCreateAt] = useState<{
     date: string;
     sessionId: number;
@@ -1088,17 +1249,21 @@ function AttendancePage() {
   const weekRecords = records.filter((record) =>
     week.days.includes(record.attendance_date),
   );
-  const present = weekRecords.filter(
+  const summaryRecords = attendanceSummaryQuery.data || records;
+  const summaryWeekRecords = summaryRecords.filter((record) =>
+    week.days.includes(record.attendance_date),
+  );
+  const present = summaryWeekRecords.filter(
     (record) => record.status.toLowerCase() === "present",
   ).length;
-  const late = weekRecords.filter(
+  const late = summaryWeekRecords.filter(
     (record) => record.status.toLowerCase() === "late",
   ).length;
-  const absent = weekRecords.filter(
+  const absent = summaryWeekRecords.filter(
     (record) => record.status.toLowerCase() === "absent",
   ).length;
-  const rate = weekRecords.length
-    ? Math.round(((present + late) / weekRecords.length) * 100)
+  const rate = summaryWeekRecords.length
+    ? Math.round(((present + late) / summaryWeekRecords.length) * 100)
     : 0;
   const sessionMap = new Map(
     sessions.map((session) => [session.session_id, session]),
@@ -1169,14 +1334,23 @@ function AttendancePage() {
     });
   }
 
-  if (attendanceQuery.isLoading || sessionsQuery.isLoading)
+  if (
+    attendanceQuery.isLoading ||
+    attendanceSummaryQuery.isLoading ||
+    sessionsQuery.isLoading
+  )
     return <LoadingState label="Loading attendance records…" />;
-  if (attendanceQuery.isError || sessionsQuery.isError)
+  if (
+    attendanceQuery.isError ||
+    attendanceSummaryQuery.isError ||
+    sessionsQuery.isError
+  )
     return (
       <ErrorState
         message="We couldn’t load attendance records."
         onRetry={() => {
           void attendanceQuery.refetch();
+          void attendanceSummaryQuery.refetch();
           void sessionsQuery.refetch();
         }}
       />
@@ -1224,7 +1398,8 @@ function AttendancePage() {
           </div>
         </div>
       </div>
-      <section className="panel">
+      <AttendanceHeatmap days={week.days} records={weekRecords} />
+      <section className="panel tt-calendar-panel">
         <div className="tt-toolbar">
           <div className="d-flex align-items-center gap-3 flex-wrap">
             <ScheduleTabs view={view} onChange={setView} label="Attendance" />
@@ -1311,6 +1486,11 @@ function AttendancePage() {
               startHour={bounds.startHour}
               endHour={bounds.endHour}
               onCellClick={isStaff ? (date) => openAttendance(date) : undefined}
+              onEventClick={(value) => setViewingAttendance(value as AttendanceEvent)}
+              eventLabel={(value) => {
+                const event = value as AttendanceEvent;
+                return `${event.session.sport_name} attendance: ${event.present} present, ${event.late} late, ${event.absent} absent; coach ${event.session.coach_name}; venue ${event.session.facility_name}`;
+              }}
               eventClassName={(value) => {
                 const item = value as AttendanceEvent;
                 const dominant =
@@ -1476,6 +1656,10 @@ function AttendancePage() {
         }}
         onSave={saveAttendance}
         onDelete={editing ? deleteAttendance : undefined}
+      />
+      <AttendanceEventModal
+        event={viewingAttendance}
+        onClose={() => setViewingAttendance(null)}
       />
     </>
   );

@@ -26,12 +26,66 @@ function isDemoDb(value: unknown): value is DemoDb {
   );
 }
 
+const LEGACY_EGO_COACH_NAMES: Readonly<Record<string, string>> = {
+  "Ego Jinpachi": "Kabir Khanna",
+  "Ego (Archery)": "Riya Mehta",
+  "Ego (Volleyball)": "Neha Rao",
+  "Ego (Athletics)": "Arjun Menon",
+  "Ego (Cycling)": "Aditya Patil",
+  "Ego (Table Tennis)": "Ananya Shah",
+  "Ego (Squash)": "Devika Nair",
+};
+
+export function migrateDemoDb(value: unknown): DemoDb | null {
+  if (isDemoDb(value)) return value;
+  if (!value || typeof value !== "object") return null;
+  const legacy = value as Partial<DemoDb>;
+  if (
+    legacy.version !== 2 ||
+    !Array.isArray(legacy.users) ||
+    !Array.isArray(legacy.coaches) ||
+    !Array.isArray(legacy.members) ||
+    !Array.isArray(legacy.memberMemberships) ||
+    !Array.isArray(legacy.payments) ||
+    !Array.isArray(legacy.trainingSessions) ||
+    !Array.isArray(legacy.attendance) ||
+    !Array.isArray(legacy.tournamentRegistrations)
+  ) {
+    return null;
+  }
+
+  const db = legacy as DemoDb;
+  const previousNames = new Map<number, string>();
+  for (const coach of db.coaches) {
+    const replacement = LEGACY_EGO_COACH_NAMES[coach.name];
+    if (!replacement) continue;
+    previousNames.set(coach.coach_id, coach.name);
+    coach.name = replacement;
+    coach.is_demo = true;
+  }
+  for (const session of db.trainingSessions) {
+    const previousName = previousNames.get(session.coach_id);
+    if (previousName && session.coach_name === previousName) {
+      session.coach_name =
+        db.coaches.find((coach) => coach.coach_id === session.coach_id)?.name ??
+        session.coach_name;
+    }
+  }
+  db.version = DEMO_DB_VERSION;
+  return db;
+}
+
 export function loadDb(): DemoDb {
   try {
     const raw = localStorage.getItem(DEMO_DB_KEY);
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
-      if (isDemoDb(parsed)) return parsed;
+      const previousVersion = (parsed as Partial<DemoDb>).version;
+      const database = migrateDemoDb(parsed);
+      if (database) {
+        if (previousVersion !== database.version) saveDb(database);
+        return database;
+      }
     }
   } catch {
     // fall through to a fresh database

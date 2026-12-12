@@ -30,24 +30,28 @@ export function useDashboardQuery() {
   });
 }
 
-export function useSportsQuery(q = "") {
+export function useSportsQuery(q = "", enabled = true) {
   return useQuery({
     queryKey: queryKeys.sports(q),
     queryFn: () => dataService.listSports(q),
+    enabled,
   });
 }
 
-export function useCoachesQuery(q = "") {
+export function useCoachesQuery(q = "", enabled = true) {
   return useQuery({
     queryKey: queryKeys.coaches(q),
     queryFn: () => dataService.listCoaches(q),
+    enabled,
   });
 }
 
 export function useStaffQuery(q = "") {
+  const { isStaff } = useAuth();
   return useQuery({
     queryKey: queryKeys.staff(q),
     queryFn: () => dataService.listStaff(q),
+    enabled: isStaff,
   });
 }
 
@@ -87,24 +91,30 @@ export function usePaymentsQuery(q = "") {
   });
 }
 
-export function useFacilitiesQuery(q = "") {
+export function useFacilitiesQuery(q = "", enabled = true) {
   return useQuery({
     queryKey: queryKeys.facilities(q),
     queryFn: () => dataService.listFacilities(q),
+    enabled,
   });
 }
 
-export function useEquipmentQuery(q = "") {
+export function useEquipmentQuery(q = "", enabled = true) {
   return useQuery({
     queryKey: queryKeys.equipment(q),
     queryFn: () => dataService.listEquipment(q),
+    enabled,
   });
 }
 
-export function useSessionsQuery(filters: SessionFilters = {}) {
+export function useSessionsQuery(
+  filters: SessionFilters = {},
+  enabled = true,
+) {
   return useQuery({
     queryKey: queryKeys.sessions(filters),
     queryFn: () => dataService.listSessions(filters),
+    enabled,
   });
 }
 
@@ -122,16 +132,18 @@ export function useEnrollmentsQuery(q = "") {
   });
 }
 
-export function useTournamentsQuery(q = "") {
+export function useTournamentsQuery(q = "", enabled = true) {
   return useQuery({
     queryKey: queryKeys.tournaments(q),
     queryFn: () => dataService.listTournaments(q),
+    enabled,
   });
 }
 
-export function useRegistrationsQuery(q = "") {
+export function useRegistrationsQuery(q = "", enabled = true) {
   return useQuery({
     queryKey: queryKeys.registrations(q),
     queryFn: () => dataService.listTournamentRegistrations(q),
+    enabled,
   });
 }
