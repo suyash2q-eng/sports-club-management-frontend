@@ -3,15 +3,17 @@ import { Link, useNavigate } from "react-router-dom";
 import { MEMBERSHIP_PLANS } from "@/config/plans";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useTheme } from "@/features/theme/ThemeContext";
-import { useCoachesQuery, useSportsQuery, useTournamentsQuery } from "@/hooks/queries";
+import { useSportsQuery, useTournamentsQuery } from "@/hooks/queries";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { formatDate, formatDayNumber } from "@/lib/dates";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Icon as BootstrapIcon } from "@/components/ui/Icon";
+import { FooterBike } from "@/components/FooterBike";
 import { errorMessage } from "@/services";
-import type { Coach } from "@/types";
 import { getChapterProgress, getVideoTime } from "./homeScroll";
 import { getUpcomingTournaments } from "./homeData";
+import { editorialCoaches, type EditorialCoach } from "./editorialCoaches";
+import { sponsorBrands } from "./sponsorBrands";
 
 const sportCards = [
   {
@@ -59,18 +61,6 @@ const sportCards = [
     imageHeight: 852,
   },
 ];
-
-const featuredCoachSportIds = new Set([1, 5, 6, 7, 8, 9, 10]);
-
-function getCoachInitials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-}
 
 interface HomepageFeature {
   title: string;
@@ -458,7 +448,7 @@ function CoachSpotlight({
   coach,
   onClose,
 }: {
-  coach: Coach | null;
+  coach: EditorialCoach | null;
   onClose: () => void;
 }) {
   useEffect(() => {
@@ -519,17 +509,18 @@ function CoachSpotlight({
         </button>
         <div className="relative z-10 grid items-center gap-8 md:grid-cols-12">
           <div className="flex justify-center md:col-span-4">
-            <div className="coach-modal-image flex aspect-square w-full max-w-[260px] items-center justify-center overflow-hidden p-3">
-              <span className="coach-initial-mark" aria-hidden="true">
-                {getCoachInitials(coach.name)}
-              </span>
-              <span className="sr-only">Coach portrait unavailable.</span>
-            </div>
+            <img
+              className="coach-modal-image aspect-square w-full max-w-[260px] object-cover"
+              src={coach.image}
+              alt={coach.imageAlt}
+              width={coach.width}
+              height={coach.height}
+            />
           </div>
           <div className="space-y-4 md:col-span-8">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 font-label-md text-label-md tracking-widest text-inverse-primary">
               <span className="h-2 w-2 rounded-full bg-inverse-primary" />
-              CLUB COACH · {coach.sport_name.toUpperCase()}
+              EDITORIAL SPOTLIGHT · {coach.sport.toUpperCase()}
             </span>
             <h2
               id="modal-coach-name"
@@ -538,15 +529,15 @@ function CoachSpotlight({
               {coach.name}
             </h2>
             <p className="max-w-2xl font-body-lg text-body-lg text-surface-variant">
-              Specialization and certifications are not listed in this coach record.
+              {coach.bio}
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <span className="rounded-full bg-white/10 px-4 py-2 font-label-md text-label-md text-inverse-primary">
-                {coach.experience} yrs experience
+                {coach.role}
               </span>
-              <span className="rounded-full bg-white/10 px-4 py-2 font-label-md text-label-md">
-                Coach ID #{coach.coach_id}
-              </span>
+              <a className="rounded-full bg-white/10 px-4 py-2 font-label-md text-label-md underline underline-offset-4" href={coach.source} target="_blank" rel="noreferrer">
+                Photo: {coach.credit} · {coach.license}
+              </a>
               <a
                 href="#memberships"
                 onClick={onClose}
@@ -598,22 +589,18 @@ export default function HomePage() {
   const { mode, setMode } = useTheme();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const coachesQuery = useCoachesQuery();
   const sportsQuery = useSportsQuery();
   const tournamentsQuery = useTournamentsQuery();
   const clubSports = sportsQuery.data || [];
-  const coaches = (coachesQuery.data || [])
-    .filter((coach) => featuredCoachSportIds.has(coach.sport_id))
-    .toSorted((a, b) => Number(b.sport_id === 1) - Number(a.sport_id === 1));
   const tournaments = getUpcomingTournaments(tournamentsQuery.data || []);
-  const [activeCoach, setActiveCoach] = useState<Coach | null>(null);
-  const [selectedCoachId, setSelectedCoachId] = useState<number | null>(null);
+  const [activeCoach, setActiveCoach] = useState<EditorialCoach | null>(null);
+  const [selectedCoachId, setSelectedCoachId] = useState<string | null>(null);
   const [activeFeature, setActiveFeature] = useState(0);
   const [activeSportIndex, setActiveSportIndex] = useState(0);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [homeMenuOpen, setHomeMenuOpen] = useState(false);
-  const [marqueePaused, setMarqueePaused] = useState(false);
   const [headerScrolled, setHeaderScrolled] = useState(false);
+  const [sponsorsPaused, setSponsorsPaused] = useState(false);
   const [cinemaMotionEnabled, setCinemaMotionEnabled] = useState(
     () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
@@ -621,6 +608,8 @@ export default function HomePage() {
   const cinemaChapter = useRef<HTMLElement>(null);
   const heroVideo = useRef<HTMLVideoElement>(null);
   const sportsTrack = useRef<HTMLDivElement>(null);
+  const coachStoryTrack = useRef<HTMLDivElement>(null);
+  const homepageFooter = useRef<HTMLElement>(null);
   const [activeHash, setActiveHash] = useState(window.location.hash || "#home");
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -634,10 +623,8 @@ export default function HomePage() {
   const themeNext =
     mode === "light" ? "Dark" : mode === "dark" ? "System" : "Light";
   const selectedCoach =
-    coaches.find((coach) => coach.coach_id === selectedCoachId) || coaches[0];
-  const selectedCoachIndex = selectedCoach
-    ? coaches.findIndex((coach) => coach.coach_id === selectedCoach.coach_id)
-    : 0;
+    editorialCoaches.find((coach) => coach.id === selectedCoachId) || editorialCoaches[0];
+  const selectedCoachIndex = editorialCoaches.findIndex((coach) => coach.id === selectedCoach.id);
 
   useEffect(() => {
     const chapter = cinemaChapter.current;
@@ -691,6 +678,40 @@ export default function HomePage() {
   }, [prefersReducedMotion]);
 
   useEffect(() => {
+    const track = coachStoryTrack.current;
+    const steps = track?.querySelectorAll<HTMLElement>(".coach-story-step");
+    if (!track || !steps?.length || !("IntersectionObserver" in window)) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const activeStep = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        const coachId = activeStep?.target.getAttribute("data-coach-id");
+        if (coachId) setSelectedCoachId((current) => current === coachId ? current : coachId);
+      },
+      { rootMargin: "-36% 0px -36% 0px", threshold: [0, 0.1, 0.35, 0.7] },
+    );
+    steps.forEach((step) => observer.observe(step));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const track = coachStoryTrack.current;
+    if (!track || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      editorialCoaches.forEach((coach) => {
+        const image = new Image();
+        image.src = coach.image;
+      });
+      observer.disconnect();
+    }, { rootMargin: "500px 0px" });
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     if (!("IntersectionObserver" in window)) return;
     const sections = ["home", "sports", "memberships", "coaches", "tournaments"]
       .map((id) => document.getElementById(id))
@@ -715,6 +736,22 @@ export default function HomePage() {
     window.addEventListener("keydown", closeMenuOnEscape);
     return () => window.removeEventListener("keydown", closeMenuOnEscape);
   }, []);
+
+  useEffect(() => {
+    const footer = homepageFooter.current;
+    if (!footer) return;
+    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+      footer.classList.add("is-visible");
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      footer.classList.add("is-visible");
+      observer.disconnect();
+    }, { threshold: 0.08 });
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, [prefersReducedMotion]);
 
   useEffect(() => {
     const chapter = cinemaChapter.current;
@@ -996,16 +1033,36 @@ export default function HomePage() {
                 <p><span>On the grounds</span><strong>Olympic Track &amp; Turf</strong></p>
                 <p><span>Coaching</span><strong>Specialists across the club</strong></p>
               </div>
-              <div className="cinema-marquee" aria-label="Sports at Sports Club">
-                <div className="cinema-marquee-head">
-                  <span>12 ways to play</span>
-                  <button type="button" onClick={() => setMarqueePaused((paused) => !paused)} aria-pressed={marqueePaused} aria-label={marqueePaused ? "Resume sports marquee" : "Pause sports marquee"}>{marqueePaused ? "Resume" : "Pause"}</button>
-                </div>
-                <div className={`cinema-marquee-window${marqueePaused || prefersReducedMotion || !cinemaMotionEnabled ? " is-paused" : ""}`} tabIndex={0}>
-                  <div className="cinema-marquee-track">
-                    <div className="cinema-marquee-run">{clubSports.map(({ sport_name }) => <span key={sport_name}>{sport_name}</span>)}</div>
-                    <div className="cinema-marquee-run" aria-hidden="true">{clubSports.map(({ sport_name }) => <span key={sport_name}>{sport_name}</span>)}</div>
+              <div className="cinema-marquee" role="group" aria-label="Sports and training brands">
+                <span className="cinema-sports-label">Brands that move sport</span>
+                <div className={`cinema-marquee-window${sponsorsPaused ? " is-paused" : ""}`}>
+                  <div className="cinema-marquee-track" data-testid="cinema-marquee-track">
+                    {[0, 1].map((copy) => (
+                      <ul className="cinema-marquee-list" key={copy} aria-hidden={copy === 1 || undefined}>
+                        {sponsorBrands.map(({ name, icon }) => (
+                          <li className="cinema-brand-mark" key={name}>
+                            <span>{name}</span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                              <path d={icon.path} />
+                            </svg>
+                          </li>
+                        ))}
+                      </ul>
+                    ))}
                   </div>
+                </div>
+                <div className="cinema-marquee-footer">
+                  <span>Independent sports brands</span>
+                  <button
+                    className="cinema-marquee-toggle"
+                    type="button"
+                    aria-pressed={sponsorsPaused || prefersReducedMotion}
+                    aria-label={prefersReducedMotion ? "Brand movement disabled by system preference" : sponsorsPaused ? "Play brand logo movement" : "Pause brand logo movement"}
+                    disabled={prefersReducedMotion}
+                    onClick={() => setSponsorsPaused((paused) => !paused)}
+                  >
+                    {prefersReducedMotion ? "Reduced motion" : sponsorsPaused ? "Play logos" : "Pause logos"}
+                  </button>
                 </div>
               </div>
             </div>
@@ -1145,66 +1202,83 @@ export default function HomePage() {
               <p className="home-section-kicker"><span />The people behind the progress</p>
               <h2 className="font-headline-lg text-headline-lg">Meet the coaches</h2>
             </div>
-            <p>Seven coaches. Seven disciplines. One standard: bring your best.</p>
+            <p>Seven professional voices, from Olympic podiums to world championships.</p>
           </div>
-          <div className="coach-feature">
-            <div className="coach-artwork" data-sport={selectedCoach?.sport_name.toLowerCase() || "team"}>
-              <span className="coach-ghost-name" aria-hidden="true">MATCHDAY</span>
-              <span className="coach-art-index" aria-hidden="true">{String(selectedCoachIndex + 1).padStart(2, "0")}</span>
-              <svg className="coach-court-mark" viewBox="0 0 600 700" fill="none" aria-hidden="true">
-                <path d="M46 350h508M300 46v608M46 46h508v608H46z" />
-                <circle cx="300" cy="350" r="112" />
-                <path d="M46 224h76v252H46m432-252h76v252h-76" />
-              </svg>
-              {selectedCoach ? (
-                selectedCoach.sport_id === 1 ? (
+          <div className="coach-story-track" ref={coachStoryTrack}>
+            <div className="coach-story-visual">
+              <div className="coach-artwork" data-sport={selectedCoach.sport.toLowerCase().replace(/\s+/g, "-")}>
+                {selectedCoach ? (
                   <img
-                    key={selectedCoach.coach_id}
-                    className="coach-action-image"
-                    src="/images/matchday-football-action.jpg"
-                    alt="Football action on a community pitch; an illustrative sports image, not a coach portrait"
-                    width={1200}
-                    height={1229}
-                    loading="lazy"
+                    key={selectedCoach.id}
+                    className="coach-action-image coach-portrait-image"
+                    src={selectedCoach.image}
+                    alt={selectedCoach.imageAlt}
+                    width={selectedCoach.width}
+                    height={selectedCoach.height}
+                    loading="eager"
+                    fetchPriority="high"
                   />
-                ) : (
-                  <span className="coach-initial-mark" aria-hidden="true">
-                    {getCoachInitials(selectedCoach.name)}
-                  </span>
-                )
-              ) : <span className="coach-loading">Loading the roster…</span>}
-              <span className="coach-art-caption">Matchday / {selectedCoach?.sport_name || "Club"}</span>
+                ) : <span className="coach-loading">Loading the roster…</span>}
+                <span className="coach-art-index" aria-hidden="true">{String(selectedCoachIndex + 1).padStart(2, "0")}</span>
+                <span className="coach-art-caption">{selectedCoach.sport} / {selectedCoach.role}</span>
+                {selectedCoach ? (
+                  <a
+                    className="coach-photo-credit"
+                    href={selectedCoach.source}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Photo: {selectedCoach.credit} · {selectedCoach.license}
+                  </a>
+                ) : null}
+              </div>
             </div>
-            <div className="coach-profile" aria-live="polite" aria-atomic="true">
-              {selectedCoach ? (
-                <>
-                  <p className="coach-specialty"><span>{String(selectedCoachIndex + 1).padStart(2, "0")}</span>Current club coach record / {selectedCoach.sport_name}</p>
-                  <h3 key={selectedCoach.coach_id} className="coach-name">{selectedCoach.name}</h3>
-                  <p key={`${selectedCoach.coach_id}-bio`} className="coach-bio">Specialization and certifications are not listed in this coach record.</p>
+            <div className="coach-story-steps" role="group" aria-label="Coach profiles">
+              {editorialCoaches.map((coach, index) => (
+                <article
+                  key={coach.id}
+                  className="coach-story-step"
+                  data-coach-id={coach.id}
+                  data-coach-sport={coach.sport.toLowerCase().replace(/\s+/g, "-")}
+                  aria-current={selectedCoach.id === coach.id ? "step" : undefined}
+                >
+                  <p className="coach-specialty"><span>{String(index + 1).padStart(2, "0")}</span>{coach.sport} / {coach.role}</p>
+                  <h3 className="coach-name">{coach.name}</h3>
+                  <p className="coach-bio">{coach.bio}</p>
                   <div className="coach-facts">
-                    <span><strong>{selectedCoach.experience}</strong> years coaching</span>
-                    <span>Coach ID #{selectedCoach.coach_id}</span>
+                    <span>Professional profile</span>
+                    <span>Independent editorial feature</span>
                   </div>
                   <div className="coach-actions">
-                    <button type="button" onClick={() => setActiveCoach(selectedCoach)}>View coach profile</button>
+                    <button type="button" onClick={() => setActiveCoach(coach)}>View coach profile</button>
                     <Link to="/coaches">Explore coaching <Icon>arrow_forward</Icon></Link>
                   </div>
-                </>
-              ) : <p className="coach-loading-copy">Loading the coaching team…</p>}
+                </article>
+              ))}
             </div>
           </div>
-          <div className="coach-roster" role="group" aria-label="Select a coach">
-            {coaches.map((coach, index) => (
+          <div className="coach-roster" role="group" aria-label="Select a professional coach">
+            {editorialCoaches.map((coach, index) => (
               <button
                 type="button"
-                key={coach.coach_id}
-                aria-pressed={selectedCoach?.coach_id === coach.coach_id}
-                className={`coach-roster-item${selectedCoach?.coach_id === coach.coach_id ? " is-active" : ""}`}
-                onClick={() => setSelectedCoachId(coach.coach_id)}
+                key={coach.id}
+                aria-pressed={selectedCoach.id === coach.id}
+                data-coach-sport={coach.sport.toLowerCase().replace(/\s+/g, "-")}
+                className={`coach-roster-item${selectedCoach.id === coach.id ? " is-active" : ""}`}
+                onClick={() => {
+                  setSelectedCoachId(coach.id);
+                  const scrollTarget = prefersReducedMotion || window.innerWidth <= 991
+                    ? coachStoryTrack.current?.querySelector<HTMLElement>(".coach-story-visual")
+                    : coachStoryTrack.current?.querySelector<HTMLElement>(`[data-coach-id="${coach.id}"]`);
+                  scrollTarget?.scrollIntoView({
+                    behavior: prefersReducedMotion ? "instant" : "smooth",
+                    block: "center",
+                  });
+                }}
               >
                 <span className="coach-roster-index">{String(index + 1).padStart(2, "0")}</span>
                 <span className="coach-roster-name">{coach.name}</span>
-                <span className="coach-roster-sport">{coach.sport_name}</span>
+                <span className="coach-roster-sport">{coach.sport}</span>
               </button>
             ))}
           </div>
@@ -1365,16 +1439,34 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="homepage-footer relative z-10 mx-auto w-full max-w-7xl px-4 pb-8 md:px-8">
-        <a href="#home" className="homepage-footer-brand">Sports Club <span>Est. 1998 · Mumbai</span></a>
-        <nav aria-label="Footer navigation">
-          <a href="#sports">Sports</a>
-          <a href="#memberships">Memberships</a>
-          <a href="#coaches">Coaches</a>
-          <a href="#tournaments">Tournaments</a>
-          {user ? <Link to="/dashboard">Dashboard</Link> : <><Link to="/login">Sign in</Link><Link to="/signup">Create account</Link></>}
-        </nav>
-        <p>© 2026 Sports Club, Mumbai</p>
+      <footer ref={homepageFooter} className="homepage-footer">
+        <div className="homepage-footer-inner">
+          <div className="homepage-footer-top">
+            <a href="#home" className="homepage-footer-brand" aria-label="Back to top">
+              <strong>SPORTS CLUB</strong>
+              <span>Est. 1998 · Mumbai</span>
+            </a>
+            <div className="homepage-footer-navs">
+              <nav aria-label="Explore">
+                <h2>Explore</h2>
+                <a href="#sports">Sports</a>
+                <a href="#memberships">Memberships</a>
+                <a href="#coaches">Coaches</a>
+                <a href="#tournaments">Tournaments</a>
+              </nav>
+              <nav aria-label="Account">
+                <h2>Account</h2>
+                {user ? <Link to="/dashboard">Dashboard</Link> : <><Link to="/login">Sign in</Link><Link to="/signup">Create account</Link></>}
+              </nav>
+            </div>
+          </div>
+          <div className="homepage-footer-runway">
+            <FooterBike />
+          </div>
+          <div className="homepage-footer-bottom">
+            <p>© 2026 Sports Club, Mumbai</p>
+          </div>
+        </div>
       </footer>
       <CoachSpotlight
         coach={activeCoach}

@@ -52,8 +52,30 @@
 - All four images are genuine event photography sourced from Wikimedia Commons, locally hosted as 1280px thumbnails, with visible source/author/license links below the gallery.
 - Restrictions: Sports editorial use only; no endorsement by the depicted players, teams, or organizations is implied.
 
-## Coach portrait policy
+## Editorial coach portraits
 
-No coach portrait asset with documented portrait/commercial rights is currently in the frontend. Coach profiles use initials fallbacks. Fictional demo assessment values are shown only for explicitly flagged demo coach records and are labelled illustrative.
+The homepage spotlight is an independent editorial feature; these people are not represented as Sports Club staff, partners, or endorsers. Image attribution links are visible beside each portrait and in the coach profile dialog. Publicity/personality rights may exist independently of the image copyright license.
+
+- `public/images/coach-portrait-pep-guardiola.jpg` — Pep Guardiola, photographed by Steffen Prößdorf; [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); [source file](https://commons.wikimedia.org/wiki/File:Josep_Guardiola_2023-10-04_Fu%C3%9Fball,_M%C3%A4nner,_UEFA_Champions_League,_RB_Leipzig_-_Manchester_City_FC_1DX_2797_(cropped).jpg).
+- `public/images/coach-portrait-kisik-lee.jpg` — Kisik Lee coaching at the Australian Institute of Sport; credited to the Clearinghouse for Sport, Australian Sports Commission; [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); [source file](https://commons.wikimedia.org/wiki/File:Kisik_Lee.JPG).
+- `public/images/coach-portrait-carl-lewis.jpg` — Carl Lewis at a Philadelphia Sports Hall of Fame ceremony; Bertolinephotos; [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); [source file](https://commons.wikimedia.org/wiki/File:Carl_Lewis_(cropped).jpg).
+- `public/images/coach-portrait-dave-brailsford.jpg` — Dave Brailsford at the British National Circuit Race Championships; extracted by Rambo's Revenge; public domain; [source file](https://commons.wikimedia.org/wiki/File:David_Brailsford.jpg).
+- `public/images/coach-portrait-liu-guoliang.jpg` — Liu Guoliang at the 2017 Asian Table Tennis Championships; XIAOYU TANG; [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/); [source file](https://commons.wikimedia.org/wiki/File:Liu_Guoliang_ATTC2017.jpeg).
+- `public/images/coach-portrait-gregory-gaultier.jpg` — Grégory Gaultier at the 2017 World Team Squash Championships; Dacoucou; [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); [source file](https://commons.wikimedia.org/wiki/File:Gr%C3%A9gory_Gaultier_2017.jpg).
+- `public/images/coach-portrait-karch-kiraly.jpg` — Karch Kiraly; therouterguy; [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/); [source file](https://commons.wikimedia.org/wiki/File:Karch_Kiraly_2014.jpg).
+
+All images are locally hosted as 640px-wide JPEGs. The editorial copy describes the person's professional role and training approach; it does not imply affiliation with the club.
+
+## Homepage sports-brand marks
+
+- The hero ticker uses the Nike, adidas, PUMA, New Balance, Under Armour, Reebok, FILA, and Strava glyphs from the `simple-icons` package.
+- Simple Icons glyphs are CC0; this does not waive trademark rights in the underlying brand names or marks. The ticker is labelled as independent sports brands and does not claim sponsorship, partnership, or endorsement.
 
 Anime coach artwork, the old manga training image, and undocumented sport-facility photos were removed from the frontend assets. The homepage sport gallery uses the sourced event photos above; sport and operations views continue to use original SVG diagrams where appropriate.
+
+## Homepage footer bicycle animation
+
+- Local asset: `public/animations/c4g-bike.json` (Lottie JSON; 30 fps, 114 frames; no embedded image assets).
+- Source animation: Champions for Good homepage bicycle scene: https://cdn.prod.website-files.com/68d958ba50e5b8ce718345d4/69ad30372873beed539c57eb_bike.json
+- The footer renders it at a small scale, shifts its single-color artwork to the club mint, and moves the Lottie container independently across the footer.
+- No reuse license was found on the source page; included at the site owner's direction for a non-monetized project.

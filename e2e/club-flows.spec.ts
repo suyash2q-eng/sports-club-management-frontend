@@ -251,6 +251,96 @@ test("homepage opens on the cinematic club hero and preserves the main sections"
   ).toHaveCount(0);
 });
 
+test("homepage footer uses a full-width editorial layout and keeps existing links working", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const footer = page.getByRole("contentinfo");
+  await footer.scrollIntoViewIfNeeded();
+  await expect(footer.getByRole("link", { name: "Back to top" })).toHaveAttribute("href", "#home");
+  await expect(footer.getByRole("navigation", { name: "Explore" }).getByRole("link", { name: "Sports" })).toHaveAttribute("href", "#sports");
+  await expect(footer.getByRole("navigation", { name: "Explore" }).getByRole("link", { name: "Memberships" })).toHaveAttribute("href", "#memberships");
+  await expect(footer.getByRole("navigation", { name: "Explore" }).getByRole("link", { name: "Coaches" })).toHaveAttribute("href", "#coaches");
+  await expect(footer.getByRole("navigation", { name: "Explore" }).getByRole("link", { name: "Tournaments" })).toHaveAttribute("href", "#tournaments");
+  await expect(footer.getByRole("navigation", { name: "Account" }).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
+  await expect(footer.getByRole("navigation", { name: "Account" }).getByRole("link", { name: "Create account" })).toHaveAttribute("href", "/signup");
+  await expect(footer.getByText("© 2026 Sports Club, Mumbai")).toBeVisible();
+
+  const desktopBounds = await footer.boundingBox();
+  expect(desktopBounds).not.toBeNull();
+  expect(desktopBounds!.height).toBeGreaterThanOrEqual(450);
+  expect(desktopBounds!.height).toBeLessThanOrEqual(550);
+  expect(desktopBounds!.width).toBe(1440);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => footer.evaluate((element) => element.getBoundingClientRect().width)).toBe(390);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await expect(footer.getByRole("navigation", { name: "Explore" })).toBeVisible();
+  await expect(footer.getByRole("navigation", { name: "Account" })).toBeVisible();
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(footer).toHaveCSS("opacity", "1");
+  await expect(footer).toHaveCSS("transition-duration", "0s");
+});
+
+test("footer bicycle Lottie plays independently from its horizontal path and stops for reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  await footer.scrollIntoViewIfNeeded();
+
+  const bike = footer.locator(".homepage-footer-bike");
+  await expect(bike).toHaveCount(1);
+  await expect(bike).toHaveAttribute("aria-hidden", "true");
+  await expect(bike).toHaveCSS("animation-name", "footer-bike-traverse");
+  await expect(bike).toHaveCSS("width", /1[0-2]\d(?:\.\d+)?px/);
+  const animation = bike.locator(".homepage-footer-bike-animation");
+  await expect.poll(() => animation.getAttribute("data-animation-status")).toBe("playing");
+  await expect(animation.locator("svg")).toHaveCount(1);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(bike).toHaveCSS("animation-name", "none");
+  await expect.poll(() => animation.getAttribute("data-animation-status")).toBe("reduced-motion");
+});
+
+test("hero sports brands move in a continuous, pausable marquee", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.locator(".cinema-chapter")).toBeVisible();
+  await page.evaluate(() => {
+    const chapter = document.querySelector<HTMLElement>(".cinema-chapter")!;
+    const chapterTop = chapter.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({
+      top: chapterTop + (chapter.offsetHeight - window.innerHeight) * 0.9,
+      behavior: "instant",
+    });
+  });
+  await expect(page.locator(".cinema-chapter")).toHaveAttribute("data-stage", "club");
+
+  const track = page.getByTestId("cinema-marquee-track");
+  const brandList = page.locator(".cinema-marquee-list").first();
+  await expect(brandList.locator(".cinema-brand-mark")).toHaveCount(8);
+  expect(await brandList.locator(".cinema-brand-mark > span").allTextContents()).toEqual([
+    "Nike",
+    "adidas",
+    "PUMA",
+    "New Balance",
+    "Under Armour",
+    "Reebok",
+    "FILA",
+    "Strava",
+  ]);
+  await expect(page.locator('.cinema-marquee-list[aria-hidden="true"] .cinema-brand-mark')).toHaveCount(8);
+  await expect(track).toHaveCSS("animation-name", "brand-marquee");
+  await page.getByRole("button", { name: "Pause brand logo movement" }).click();
+  await expect(track).toHaveCSS("animation-play-state", "paused");
+  await expect(page.getByRole("button", { name: "Play brand logo movement" })).toHaveAttribute("aria-pressed", "true");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(track).toHaveCSS("animation-name", "none");
+  await expect(page.getByRole("button", { name: "Brand movement disabled by system preference" })).toBeDisabled();
+});
+
 test("homepage feature selector shows real photography and animates every scene", async ({
   page,
 }) => {
@@ -364,6 +454,7 @@ test("homepage scrubs its pinned video through the story and pauses for reduced 
 
   const chapter = page.locator(".cinema-chapter");
   const video = page.getByTestId("homepage-hero-video");
+  expect(await chapter.evaluate((element) => element.offsetHeight / innerHeight)).toBeGreaterThanOrEqual(2.25);
   await expect(video.locator('source[type="video/webm"]')).toHaveAttribute(
     "src",
     "/videos/hero-enhanced-1080p48.webm",
@@ -432,6 +523,7 @@ test("homepage scrubs its pinned video through the story and pauses for reduced 
   await expect.poll(handoffProgress).toBe(0);
 
   await page.setViewportSize({ width: 390, height: 844 });
+  expect(await chapter.evaluate((element) => element.offsetHeight / innerHeight)).toBeGreaterThanOrEqual(1.85);
   await scrollAtProgress(0.85);
   await expect.poll(handoffProgress).toBeCloseTo(0.25, 1);
   await scrollAtProgress(1);
@@ -451,24 +543,27 @@ test("homepage scrubs its pinned video through the story and pauses for reduced 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => video.evaluate((element) => element.currentTime)).toBeCloseTo(1, 1);
   expect(await video.evaluate((element) => element.paused)).toBe(true);
+  await expect(page.locator(".cinema-marquee-list").first().locator(".cinema-brand-mark")).toHaveCount(8);
   expect(await page.locator(".cinema-marquee-track").evaluate((element) => getComputedStyle(element).animationName)).toBe("none");
   expect(await page.locator(".cinema-motion-toggle").isDisabled()).toBe(true);
   await expect(page.locator(".cinema-stat-line strong").nth(2)).toHaveText("2,400+");
 });
 
-test("homepage keeps coach controls and tournament rows compact", async ({
+test("homepage keeps editorial coach profiles separate from club staff records", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/");
 
-  await page.getByRole("button", { name: /Riya Mehta Archery/ }).click();
-  const coachButton = page.getByRole("button", { name: "View coach profile" });
+  await page.getByRole("button", { name: /Karch Kiraly Volleyball/ }).click();
+  const coachButton = page.locator('.coach-story-step[aria-current="step"]').getByRole("button", { name: "View coach profile" });
   await expect(coachButton).toBeVisible();
   await coachButton.click();
   await expect(
-    page.getByRole("dialog", { name: "Riya Mehta" }),
+    page.getByRole("dialog", { name: "Karch Kiraly" }),
   ).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("EDITORIAL SPOTLIGHT · VOLLEYBALL")).toBeVisible();
+  await expect(page.getByRole("dialog").locator("img")).toHaveAttribute("src", "/images/coach-portrait-karch-kiraly.jpg");
 
   const tournamentList = page.getByTestId("tournament-list");
   const listBounds = await tournamentList.boundingBox();
@@ -477,18 +572,54 @@ test("homepage keeps coach controls and tournament rows compact", async ({
 
   await page.getByRole("button", { name: "Close coach profile" }).click();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: /Kabir Khanna Football/ }).click();
-  const artwork = page.locator(".coach-artwork");
-  const actionPhoto = page.locator(".coach-action-image");
+  await page.getByRole("button", { name: /Pep Guardiola Football/ }).click();
+  const actionPhoto = page.locator(".coach-story-visual .coach-action-image");
   await expect(actionPhoto).toBeVisible();
-  const [artworkBounds, imageBounds] = await Promise.all([
-    artwork.boundingBox(),
-    actionPhoto.boundingBox(),
-  ]);
-  expect(artworkBounds).not.toBeNull();
-  expect(imageBounds).not.toBeNull();
-  expect(imageBounds!.x).toBeCloseTo(artworkBounds!.x, 0);
-  expect(imageBounds!.width).toBeGreaterThanOrEqual(artworkBounds!.width * 0.98);
+  await expect(actionPhoto).toHaveAttribute("src", "/images/coach-portrait-pep-guardiola.jpg");
+  await expect.poll(() => actionPhoto.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(actionPhoto).toHaveCSS("object-fit", "cover");
+});
+
+test("coach story expands seven sourced professional portraits as visitors scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const section = page.locator("#coaches");
+  const track = section.locator(".coach-story-track");
+  await expect(track).toBeVisible();
+  await expect(section.locator(".coach-roster-item")).toHaveCount(7);
+
+  const coachProfiles = [
+    ["football", "pep-guardiola"],
+    ["archery", "kisik-lee"],
+    ["athletics", "carl-lewis"],
+    ["cycling", "dave-brailsford"],
+    ["table-tennis", "liu-guoliang"],
+    ["squash", "gregory-gaultier"],
+    ["volleyball", "karch-kiraly"],
+  ] as const;
+
+  for (const [sport, profileId] of coachProfiles) {
+    await section.locator(`.coach-story-step[data-coach-sport="${sport}"]`).evaluate((step) => {
+      step.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+
+    await expect(section.locator('.coach-roster-item[aria-pressed="true"]')).toHaveAttribute("data-coach-sport", sport);
+    const photo = section.locator(".coach-action-image");
+    await expect(photo).toHaveAttribute("src", `/images/coach-portrait-${profileId}.jpg`);
+    await expect(photo).not.toHaveAttribute("alt", /illustrative sport-action photo/i);
+    await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await expect(photo).toHaveCSS("mix-blend-mode", "normal");
+    await expect(photo).toHaveCSS("animation-name", "none");
+    await expect(section.locator(".coach-photo-credit")).toHaveAttribute("href", /^https:\/\//);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => section.locator(".coach-story-visual").evaluate((element) => getComputedStyle(element).position)).toBe("relative");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await page.evaluate(() => window.innerWidth));
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => section.locator(".coach-story-visual").evaluate((element) => getComputedStyle(element).position)).toBe("relative");
 });
 
 test("desktop sidebar keeps only the club mark and floats without shifting content", async ({
