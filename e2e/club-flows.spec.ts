@@ -282,6 +282,76 @@ test("homepage feature selector shows real photography and animates every scene"
   await expect(visual.locator(".why-motion")).toHaveCSS("animation-name", "why-scene-enter");
 });
 
+test("sports gallery expands each real-photo card as the visitor scrolls", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const section = page.locator("#sports");
+  const cards = section.locator(".homepage-sport-card");
+  await expect(cards).toHaveCount(4);
+
+  const scrollToStage = async (index: number) => {
+    await page.evaluate((stageIndex) => {
+      const track = document.querySelector<HTMLElement>(".homepage-sports-track")!;
+      const top = track.getBoundingClientRect().top + window.scrollY;
+      const travel = track.offsetHeight - window.innerHeight;
+      window.scrollTo({
+        top: top + travel * ((stageIndex + 0.1) / 4),
+        behavior: "instant",
+      });
+    }, index);
+  };
+
+  const sports = ["football", "tennis", "swimming", "basketball"] as const;
+  for (const [index, sport] of sports.entries()) {
+    await scrollToStage(index);
+    const activeCard = section.locator('.homepage-sport-card[aria-current="step"]');
+    await expect(activeCard).toHaveAttribute("data-sport", sport);
+    const photo = activeCard.locator("img");
+    await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  }
+
+  await scrollToStage(0);
+  await expect.poll(async () => {
+    const active = await section.locator('.homepage-sport-card[aria-current="step"]').boundingBox();
+    const compact = await cards.nth(1).boundingBox();
+    return active && compact ? active.width / compact.width : 0;
+  }).toBeGreaterThan(2);
+  const activeBounds = await section.locator('.homepage-sport-card[aria-current="step"]').boundingBox();
+  const compactBounds = await cards.nth(1).boundingBox();
+  expect(activeBounds).not.toBeNull();
+  expect(compactBounds).not.toBeNull();
+  expect(activeBounds!.width).toBeGreaterThan(compactBounds!.width * 2);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => section.locator(".homepage-sports-stage").evaluate((stage) => getComputedStyle(stage).position)).toBe("relative");
+  await expect.poll(() => section.locator(".homepage-sports-track").evaluate((track) => track.clientHeight)).toBeLessThan(1800);
+});
+
+test("mobile sports gallery keeps four readable cards in normal page flow", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+
+  const section = page.locator("#sports");
+  const cards = section.locator(".homepage-sport-card");
+  await expect(cards).toHaveCount(4);
+  expect(
+    await section.evaluate((element) => getComputedStyle(element.querySelector(".homepage-sports-stage")!).position),
+  ).not.toBe("sticky");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth)).toBe(true);
+
+  for (let index = 0; index < 4; index += 1) {
+    const card = cards.nth(index);
+    await card.scrollIntoViewIfNeeded();
+    await expect(card.locator("img")).toBeVisible();
+    await expect.poll(() => card.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  }
+});
+
 test("homepage scrubs its pinned video through the story and pauses for reduced motion", async ({
   page,
 }) => {

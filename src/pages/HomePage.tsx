@@ -8,7 +8,6 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { formatDate, formatDayNumber } from "@/lib/dates";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Icon as BootstrapIcon } from "@/components/ui/Icon";
-import { SportDiagram } from "@/components/SportDiagram";
 import { errorMessage } from "@/services";
 import type { Coach } from "@/types";
 import { getChapterProgress, getVideoTime } from "./homeScroll";
@@ -19,21 +18,45 @@ const sportCards = [
     name: "Football",
     detail: "Turf pitches",
     copy: "Find your side of the game, from training to matchday.",
+    image: "/images/gallery-football.jpg",
+    imageAlt: "Players contest the ball during an Iranian women's football league match.",
+    imageCredit: "sidafdooa · CC0, resized to 1280px",
+    imageSource: "https://commons.wikimedia.org/wiki/File:Malavan_FC_women%27s_football_in_Iran_-_53760911337.jpg",
+    imageWidth: 1280,
+    imageHeight: 794,
   },
   {
     name: "Tennis",
     detail: "Clay and hard courts",
     copy: "Build your game with court time and coaching.",
+    image: "/images/gallery-tennis.jpg",
+    imageAlt: "Novak Djokovic returns a backhand during the 2024 French Open.",
+    imageCredit: "Kuberzog; crop Laitche; edit PetarM · CC BY 4.0, resized to 1280px",
+    imageSource: "https://commons.wikimedia.org/wiki/File:Novak_Djokovic_-_Roland-Garros_-_28.05.2024_croped.jpg",
+    imageWidth: 1280,
+    imageHeight: 759,
   },
   {
     name: "Swimming",
     detail: "50-metre pool",
     copy: "Make room for lane sessions and all four strokes.",
+    image: "/images/gallery-swimming.jpg",
+    imageAlt: "A swimmer races between red lane dividers in a competitive pool.",
+    imageCredit: "RJ Photos UK · CC BY 2.0, resized to 1280px",
+    imageSource: "https://commons.wikimedia.org/wiki/File:Swimming_(7737966054).jpg",
+    imageWidth: 1280,
+    imageHeight: 853,
   },
   {
     name: "Basketball",
     detail: "Indoor court",
     copy: "Get a run in, work on your shot, bring your team.",
+    image: "/images/gallery-basketball.jpg",
+    imageAlt: "Players compete in a 3x3 basketball tournament in Qatar.",
+    imageCredit: "U.S. Air Force / SrA Dieondiere Jefferies · Public domain, resized to 1280px",
+    imageSource: "https://commons.wikimedia.org/wiki/File:Qatari_Military_Basketball_Tournament_(9081019).jpg",
+    imageWidth: 1280,
+    imageHeight: 852,
   },
 ];
 
@@ -586,6 +609,7 @@ export default function HomePage() {
   const [activeCoach, setActiveCoach] = useState<Coach | null>(null);
   const [selectedCoachId, setSelectedCoachId] = useState<number | null>(null);
   const [activeFeature, setActiveFeature] = useState(0);
+  const [activeSportIndex, setActiveSportIndex] = useState(0);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [homeMenuOpen, setHomeMenuOpen] = useState(false);
   const [marqueePaused, setMarqueePaused] = useState(false);
@@ -596,6 +620,7 @@ export default function HomePage() {
   const [cinemaStage, setCinemaStage] = useState<"opening" | "numbers" | "club">("opening");
   const cinemaChapter = useRef<HTMLElement>(null);
   const heroVideo = useRef<HTMLVideoElement>(null);
+  const sportsTrack = useRef<HTMLDivElement>(null);
   const [activeHash, setActiveHash] = useState(window.location.hash || "#home");
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -630,6 +655,40 @@ export default function HomePage() {
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
+
+  useEffect(() => {
+    const track = sportsTrack.current;
+    if (!track) return;
+    let frame = 0;
+
+    const updateActiveSport = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        if (prefersReducedMotion || window.innerWidth <= 991) {
+          setActiveSportIndex((current) => current === 0 ? current : 0);
+          return;
+        }
+
+        const scrollDistance = Math.max(1, track.offsetHeight - window.innerHeight);
+        const progress = Math.min(
+          0.9999,
+          Math.max(0, -track.getBoundingClientRect().top / scrollDistance),
+        );
+        const nextIndex = Math.min(sportCards.length - 1, Math.floor(progress * sportCards.length));
+        setActiveSportIndex((current) => current === nextIndex ? current : nextIndex);
+      });
+    };
+
+    updateActiveSport();
+    window.addEventListener("scroll", updateActiveSport, { passive: true });
+    window.addEventListener("resize", updateActiveSport);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", updateActiveSport);
+      window.removeEventListener("resize", updateActiveSport);
+    };
+  }, [prefersReducedMotion]);
 
   useEffect(() => {
     if (!("IntersectionObserver" in window)) return;
@@ -1021,43 +1080,62 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="sports" className="scroll-mt-28 space-y-8">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <div>
-              <h2 className="font-headline-lg text-headline-lg">Find your game</h2>
+        <section id="sports" className="homepage-sports scroll-mt-28">
+          <div className="homepage-sports-track" ref={sportsTrack} data-testid="homepage-sports-track">
+            <div className="homepage-sports-stage">
+              <div className="home-section-heading homepage-sports-heading">
+                <div>
+                  <h2 className="font-headline-lg text-headline-lg">Find your game</h2>
+                </div>
+                <p className="max-w-md font-body-md text-body-md text-on-surface-variant">
+                  Four ways to move. Start with the sport you want to play.
+                </p>
+              </div>
+              <div className="homepage-sports-cards" role="group" aria-label="Explore four club sports">
+                {sportCards.map((sport, index) => {
+                  const isActive = activeSportIndex === index;
+                  return (
+                    <a
+                      key={sport.name}
+                      href="/sports"
+                      data-testid="homepage-sport-card"
+                      data-sport={sport.name.toLowerCase()}
+                      aria-current={isActive ? "step" : undefined}
+                      aria-label={`${sport.name}. ${sport.detail}. ${sport.copy} Explore ${sport.name} programs.`}
+                      style={{ "--sport-order": index } as CSSProperties}
+                      className={`homepage-sport-card${isActive ? " is-active" : ""}`}
+                      onFocus={() => setActiveSportIndex(index)}
+                    >
+                      <img
+                        className="homepage-sport-photo"
+                        src={sport.image}
+                        alt={sport.imageAlt}
+                        width={sport.imageWidth}
+                        height={sport.imageHeight}
+                        loading="lazy"
+                      />
+                      <span className="homepage-sport-shade" aria-hidden="true" />
+                      <span className="homepage-sport-index" aria-hidden="true">0{index + 1} / 04</span>
+                      <span className="homepage-sport-copy">
+                        <span className="homepage-sport-name">{sport.name}</span>
+                        <span className="homepage-sport-detail">{sport.detail}</span>
+                        <span className="homepage-sport-description">{sport.copy}</span>
+                        <span className="homepage-sport-link">Explore {sport.name}<Icon>arrow_forward</Icon></span>
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
+              <p className="sr-only" aria-live="polite">{sportCards[activeSportIndex].name} is featured.</p>
             </div>
-            <p className="max-w-md font-body-md text-body-md text-on-surface-variant">
-              Four ways to move. Start with the sport you want to play.
-            </p>
           </div>
-          <div className="grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
-            {sportCards.map((sport) => {
-              const record = clubSports.find((item) => item.sport_name === sport.name);
-              return (
-                <a
-                  key={sport.name}
-                  href="/sports"
-                  className="group flex min-w-0 flex-col text-inherit no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-                >
-                  <div className="homepage-sport-diagram aspect-[4/3] overflow-hidden bg-surface-container-low">
-                    {record ? (
-                      <SportDiagram sport={record} />
-                    ) : (
-                      <div className="homepage-sport-unavailable">
-                        {sportsQuery.isLoading ? "Loading programme diagram…" : "Programme diagram is not available"}
-                      </div>
-                    )}
-                  </div>
-                  <div className="mt-4 border-t border-outline-variant/50 pt-3">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-                      <h3 className="font-headline-sm text-headline-sm">{sport.name}</h3>
-                      <span className="text-xs text-on-surface-variant">{sport.detail}</span>
-                    </div>
-                    <p className="mt-2 text-sm text-on-surface-variant">{sport.copy}</p>
-                  </div>
-                </a>
-              );
-            })}
+          <div className="homepage-sports-credits" aria-label="Photo credits">
+            <span>Real-event photo credits:</span>
+            {sportCards.map((sport) => (
+              <span key={sport.name}>
+                {sport.name}: <a href={sport.imageSource} target="_blank" rel="noreferrer">{sport.imageCredit}</a>
+              </span>
+            ))}
           </div>
         </section>
 

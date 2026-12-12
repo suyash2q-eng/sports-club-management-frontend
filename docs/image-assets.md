@@ -43,8 +43,17 @@
 - Approved use: Homepage feature selector/carousel, locally hosted in `public/images/`.
 - Restrictions: Editorial illustration only; do not imply endorsement by people, teams, or brands in the photos.
 
+## Homepage sport gallery photography
+
+- `public/images/gallery-football.jpg` — [Iran women's football league match, 2022–2023](https://commons.wikimedia.org/wiki/File:Malavan_FC_women%27s_football_in_Iran_-_53760911337.jpg), photographed by `sidafdooa`, CC0.
+- `public/images/gallery-tennis.jpg` — [Novak Djokovic at Roland-Garros, 28 May 2024](https://commons.wikimedia.org/wiki/File:Novak_Djokovic_-_Roland-Garros_-_28.05.2024_croped.jpg), photograph by Kuberzog; crop by Laitche; edit by PetarM, CC BY 4.0.
+- `public/images/gallery-swimming.jpg` — [Competitive pool swimming, London 2012](https://commons.wikimedia.org/wiki/File:Swimming_(7737966054).jpg), photographer RJ Photos UK, CC BY 2.0.
+- `public/images/gallery-basketball.jpg` — [Qatari Military 3x3 Basketball Tournament, 26 May 2025](https://commons.wikimedia.org/wiki/File:Qatari_Military_Basketball_Tournament_(9081019).jpg), U.S. Air Force photo by Senior Airman Dieondiere Jefferies, public domain.
+- All four images are genuine event photography sourced from Wikimedia Commons, locally hosted as 1280px thumbnails, with visible source/author/license links below the gallery.
+- Restrictions: Sports editorial use only; no endorsement by the depicted players, teams, or organizations is implied.
+
 ## Coach portrait policy
 
 No coach portrait asset with documented portrait/commercial rights is currently in the frontend. Coach profiles use initials fallbacks. Fictional demo assessment values are shown only for explicitly flagged demo coach records and are labelled illustrative.
 
-Anime coach artwork, the old manga training image, and undocumented sport-facility photos were removed from the frontend assets. Sport cards and operations pages use original SVG diagrams where an image is not documented.
+Anime coach artwork, the old manga training image, and undocumented sport-facility photos were removed from the frontend assets. The homepage sport gallery uses the sourced event photos above; sport and operations views continue to use original SVG diagrams where appropriate.
