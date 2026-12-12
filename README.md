@@ -1,6 +1,6 @@
 # Matchday FC React frontend
 
-**Live website:** [https://frontend-mocha-nine-73.vercel.app](https://frontend-mocha-nine-73.vercel.app)
+**Live website:** [https://overgeared-sports-club.vercel.app](https://overgeared-sports-club.vercel.app)
 
 Standalone React 19 + TypeScript + Vite SPA port of the Sports Club management UI. The original Django templates remain in the parent workspace as visual and workflow references.
 
