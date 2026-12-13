@@ -7,19 +7,22 @@
       name="description"
       content="Matchday FC sports club management — memberships, training sessions, attendance, payments and tournaments."
     />
-    <meta name="theme-color" content="#006a36" />
+    <meta name="theme-color" content="#08110c" />
     <link rel="icon" type="image/png" href="/images/bluelock-emblem.png" />
     <title>SPORTS CLUB · Matchday FC</title>
     <script>
       ;(function () {
+        var resolved = 'dark'
         try {
-          var stored = localStorage.getItem('matchday-theme') || 'light'
+          var stored = localStorage.getItem('matchday-theme') || 'dark'
           var media = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-          var resolved = stored === 'dark' || (stored === 'system' && media) ? 'dark' : 'light'
-          document.documentElement.setAttribute('data-theme', resolved)
-          document.documentElement.classList.toggle('dark', resolved === 'dark')
-          document.documentElement.style.colorScheme = resolved
+          resolved = stored === 'light' ? 'light' : stored === 'system' ? (media ? 'dark' : 'light') : 'dark'
         } catch (e) {}
+        document.documentElement.setAttribute('data-theme', resolved)
+        document.documentElement.classList.toggle('dark', resolved === 'dark')
+        document.documentElement.style.colorScheme = resolved
+        var themeColor = document.querySelector('meta[name="theme-color"]')
+        if (themeColor) themeColor.setAttribute('content', resolved === 'dark' ? '#08110c' : '#f3f6f2')
       })()
     </script>
   </head>

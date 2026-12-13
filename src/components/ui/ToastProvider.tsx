@@ -6,7 +6,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { cn } from "@/lib/utils";
 
 type ToastTone = "success" | "error" | "info";
 
@@ -21,12 +20,6 @@ interface ToastContextValue {
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
-
-const toneClasses: Record<ToastTone, string> = {
-  success: "border-emerald-300 bg-emerald-50 text-emerald-950",
-  error: "border-rose-300 bg-rose-50 text-rose-950",
-  info: "border-sky-300 bg-sky-50 text-sky-950",
-};
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -57,10 +50,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={cn(
-              "pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 shadow-lg",
-              toneClasses[toast.tone],
-            )}
+            className="app-toast pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 shadow-lg"
+            data-tone={toast.tone}
           >
             <span className="mt-0.5 text-base" aria-hidden="true">
               {toast.tone === "success"
@@ -73,7 +64,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
-              className="rounded p-0.5 text-xs font-bold opacity-60 hover:opacity-100"
+              className="app-toast-dismiss"
               aria-label="Dismiss notification"
             >
               ✕

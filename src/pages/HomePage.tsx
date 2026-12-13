@@ -2,16 +2,17 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { Link, useNavigate } from "react-router-dom";
 import { MEMBERSHIP_PLANS } from "@/config/plans";
 import { useAuth } from "@/features/auth/AuthContext";
-import { useTheme } from "@/features/theme/ThemeContext";
 import { useSportsQuery, useTournamentsQuery } from "@/hooks/queries";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { formatDate, formatDayNumber } from "@/lib/dates";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Icon as BootstrapIcon } from "@/components/ui/Icon";
 import { FooterBike } from "@/components/FooterBike";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { errorMessage } from "@/services";
 import { getChapterProgress, getVideoTime } from "./homeScroll";
-import { getUpcomingTournaments } from "./homeData";
+import { getTournamentSchedule, getUpcomingTournaments } from "./homeData";
+import { getTournamentPhase } from "./competitionData";
 import { editorialCoaches, type EditorialCoach } from "./editorialCoaches";
 import { sponsorBrands } from "./sponsorBrands";
 
@@ -467,7 +468,7 @@ function CoachSpotlight({
   if (!coach) return null;
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[90] flex items-center justify-center bg-scrim/60 p-4 backdrop-blur-sm"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -487,7 +488,7 @@ function CoachSpotlight({
         >
           <path
             d="M120 520C240 420 320 260 480 220C640 180 720 80 820 40"
-            stroke="#71dc92"
+            stroke="rgb(var(--sc-inverse-primary))"
             strokeDasharray="6 6"
             strokeWidth="2"
           />
@@ -495,7 +496,7 @@ function CoachSpotlight({
             cx="560"
             cy="260"
             r="180"
-            stroke="#71dc92"
+            stroke="rgb(var(--sc-inverse-primary))"
             strokeWidth="1.5"
           />
         </svg>
@@ -503,7 +504,7 @@ function CoachSpotlight({
           type="button"
           onClick={onClose}
           aria-label="Close coach profile"
-          className="absolute right-4 top-4 z-20 grid h-10 w-10 place-items-center rounded-full bg-white/10 hover:bg-white/20"
+          className="absolute right-4 top-4 z-20 grid h-10 w-10 place-items-center rounded-full bg-inverse-on-surface/10 hover:bg-inverse-on-surface/20"
         >
           <Icon>close</Icon>
         </button>
@@ -518,7 +519,7 @@ function CoachSpotlight({
             />
           </div>
           <div className="space-y-4 md:col-span-8">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 font-label-md text-label-md tracking-widest text-inverse-primary">
+            <span className="inline-flex items-center gap-2 rounded-full bg-inverse-on-surface/10 px-4 py-1.5 font-label-md text-label-md tracking-widest text-inverse-primary">
               <span className="h-2 w-2 rounded-full bg-inverse-primary" />
               EDITORIAL SPOTLIGHT · {coach.sport.toUpperCase()}
             </span>
@@ -532,10 +533,10 @@ function CoachSpotlight({
               {coach.bio}
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              <span className="rounded-full bg-white/10 px-4 py-2 font-label-md text-label-md text-inverse-primary">
+              <span className="rounded-full bg-inverse-on-surface/10 px-4 py-2 font-label-md text-label-md text-inverse-primary">
                 {coach.role}
               </span>
-              <a className="rounded-full bg-white/10 px-4 py-2 font-label-md text-label-md underline underline-offset-4" href={coach.source} target="_blank" rel="noreferrer">
+              <a className="rounded-full bg-inverse-on-surface/10 px-4 py-2 font-label-md text-label-md underline underline-offset-4" href={coach.source} target="_blank" rel="noreferrer">
                 Photo: {coach.credit} · {coach.license}
               </a>
               <a
@@ -586,13 +587,15 @@ function CountUpMetric({ value, label, reducedMotion, enabled = true }: { value:
 
 export default function HomePage() {
   useDocumentTitle("SPORTS CLUB — Matchday Editorial");
-  const { mode, setMode } = useTheme();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const sportsQuery = useSportsQuery();
   const tournamentsQuery = useTournamentsQuery();
   const clubSports = sportsQuery.data || [];
-  const tournaments = getUpcomingTournaments(tournamentsQuery.data || []);
+  const tournamentData = tournamentsQuery.data || [];
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const allFixtures = getTournamentSchedule(tournamentData);
+  const tournaments = getUpcomingTournaments(tournamentData, today);
   const [activeCoach, setActiveCoach] = useState<EditorialCoach | null>(null);
   const [selectedCoachId, setSelectedCoachId] = useState<string | null>(null);
   const [activeFeature, setActiveFeature] = useState(0);
@@ -614,14 +617,6 @@ export default function HomePage() {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const themeIcon =
-    mode === "light"
-      ? "light_mode"
-      : mode === "dark"
-        ? "dark_mode"
-        : "brightness_auto";
-  const themeNext =
-    mode === "light" ? "Dark" : mode === "dark" ? "System" : "Light";
   const selectedCoach =
     editorialCoaches.find((coach) => coach.id === selectedCoachId) || editorialCoaches[0];
   const selectedCoachIndex = editorialCoaches.findIndex((coach) => coach.id === selectedCoach.id);
@@ -889,9 +884,12 @@ export default function HomePage() {
     setActiveHash("#login");
   };
   const openLogin = () => modeLabel("login");
-  const displayedTournaments = scheduleOpen
-    ? tournaments
-    : tournaments.slice(0, 3);
+  const featuredTournaments = tournaments.slice(0, 3);
+  const fullSchedule = [
+    ...tournaments,
+    ...allFixtures.filter((fixture) => fixture.end_date < today),
+  ];
+  const hasAdditionalFixtures = fullSchedule.length > featuredTournaments.length;
 
   return (
     <div className="editorial-page homepage-motion-page min-h-screen bg-transparent text-on-surface font-body-lg text-body-lg antialiased selection:bg-primary selection:text-on-primary">
@@ -936,23 +934,7 @@ export default function HomePage() {
             ))}
           </div>
           <div className="homepage-actions">
-            <button
-              type="button"
-              onClick={() =>
-                setMode(
-                  mode === "light"
-                    ? "dark"
-                    : mode === "dark"
-                      ? "system"
-                      : "light",
-                )
-              }
-              className="homepage-theme-toggle"
-              title={`Theme: ${mode}`}
-              aria-label={`Theme: ${mode}. Switch to ${themeNext}.`}
-            >
-              <Icon className="text-xl">{themeIcon}</Icon>
-            </button>
+            <ThemeToggle className="homepage-theme-toggle" />
             {user ? (
               <>
                 <Link
@@ -1378,49 +1360,69 @@ export default function HomePage() {
           <div className="home-section-heading calendar-heading">
             <div>
               <p className="home-section-kicker"><span />The season ahead</p>
-              <h2 className="font-headline-lg text-headline-lg">On the calendar</h2>
+              <h2 className="font-headline-lg text-headline-lg">ON THE CALENDAR</h2>
             </div>
-            <button
-              type="button"
-              aria-expanded={scheduleOpen}
-              aria-controls="fixture-list"
-              onClick={() => setScheduleOpen((open) => !open)}
-              className="schedule-toggle"
-            >
-              {scheduleOpen ? "Show next three" : "View full schedule"}
-              <Icon>{scheduleOpen ? "arrow_upward" : "arrow_forward"}</Icon>
-            </button>
+            {hasAdditionalFixtures ? (
+              <button
+                type="button"
+                aria-expanded={scheduleOpen}
+                aria-controls="fixture-list"
+                onClick={() => setScheduleOpen((open) => !open)}
+                className="schedule-toggle"
+              >
+                {scheduleOpen ? "Show next three" : "View full schedule"}
+                <Icon className="schedule-toggle-icon">arrow_forward</Icon>
+              </button>
+            ) : null}
           </div>
           <div className="fixture-intro">
             <span>{scheduleOpen ? "FULL FIXTURE LIST" : "COMING UP NEXT"}</span>
-            <span>{tournaments.length} upcoming {tournaments.length === 1 ? "event" : "events"}</span>
+            <span>
+              {scheduleOpen
+                ? `${fullSchedule.length} ${fullSchedule.length === 1 ? "fixture" : "fixtures"}`
+                : `${tournaments.length} upcoming ${tournaments.length === 1 ? "event" : "events"}`}
+            </span>
           </div>
           <ol id="fixture-list" className="fixture-list" data-testid="tournament-list" aria-live="polite">
-            {displayedTournaments.map((tournament, index) => (
-              <li
-                key={tournament.tournament_id}
-                className="fixture-row"
-                style={{ "--fixture-order": index } as React.CSSProperties}
-              >
-                <time className="fixture-date" dateTime={tournament.start_date}>
-                  <strong>{formatDayNumber(tournament.start_date)}</strong>
-                  <span>{formatDate(tournament.start_date, { month: "short", day: undefined })}</span>
-                </time>
-                <span className="fixture-sport-mark"><FixtureGlyph sport={tournament.sport_name} /></span>
-                <div className="fixture-details">
-                  <span className="fixture-sport">{tournament.sport_name}</span>
-                  <h3>{tournament.tournament_name}</h3>
-                  <p>{tournament.venue} <span aria-hidden="true">/</span> Squad entry ₹{tournament.entry_fee}</p>
-                </div>
-                <a
-                  className="fixture-register"
-                  href={user ? "/tournaments" : "#login"}
-                  onClick={!user ? openLogin : undefined}
+            {fullSchedule.map((tournament, index) => {
+              const isExtra = index >= featuredTournaments.length;
+              const isCollapsed = isExtra && !scheduleOpen;
+              const phase = getTournamentPhase(tournament, today);
+              const isFeatured = index === 0 && phase !== "completed";
+              return (
+                <li
+                  key={tournament.tournament_id}
+                  className={`fixture-row${isFeatured ? " fixture-row-featured" : ""}${isExtra ? " fixture-row-extra" : ""}${isCollapsed ? " is-collapsed" : ""}`}
+                  style={{ "--fixture-order": index } as React.CSSProperties}
+                  aria-hidden={isCollapsed || undefined}
+                  inert={isCollapsed}
                 >
-                  View event <Icon>arrow_outward</Icon>
-                </a>
-              </li>
-            ))}
+                  <time className="fixture-date" dateTime={tournament.start_date}>
+                    <strong>{formatDayNumber(tournament.start_date)}</strong>
+                    <span>{formatDate(tournament.start_date, { month: "short", day: undefined })}</span>
+                  </time>
+                  <span className="fixture-sport-mark"><FixtureGlyph sport={tournament.sport_name} /></span>
+                  <div className="fixture-details">
+                    <div className="fixture-meta">
+                      {isFeatured ? <span className="fixture-next-label">NEXT FIXTURE</span> : null}
+                      <span className="fixture-sport">{tournament.sport_name}</span>
+                    </div>
+                    <h3>{tournament.tournament_name}</h3>
+                    <p>
+                      {tournament.venue} <span aria-hidden="true">/</span> Squad entry ₹{tournament.entry_fee}
+                      {scheduleOpen && phase === "completed" ? <span className="fixture-phase">Completed</span> : null}
+                    </p>
+                  </div>
+                  <a
+                    className="fixture-register"
+                    href={user ? "/tournaments" : "#login"}
+                    onClick={!user ? openLogin : undefined}
+                  >
+                    View event <Icon>arrow_outward</Icon>
+                  </a>
+                </li>
+              );
+            })}
             {!tournaments.length ? (
               <li className="fixture-empty">
                 <p>There are no upcoming tournaments on the calendar yet.</p>
@@ -1478,6 +1480,7 @@ export default function HomePage() {
           </div>
           <div className="homepage-footer-bottom">
             <p>© 2026 Sports Club, Mumbai</p>
+            <span className="homepage-footer-credit">by suyash</span>
           </div>
         </div>
       </footer>

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { getPlan, getUpiUri, UPI_ID, UPI_PAYEE_NAME } from "@/config/plans";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Icon } from "@/components/ui/Icon";
+import { StandaloneHeader } from "@/components/StandaloneHeader";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { dataService, errorMessage } from "@/services";
 import type { PaymentMode } from "@/types";
@@ -20,17 +21,20 @@ export default function CheckoutPage() {
 
   if (!plan)
     return (
-      <main className="auth-page">
-        <section className="auth-main m-auto text-center">
-          <h1 className="auth-heading">Plan not found</h1>
-          <p className="auth-sub">
-            Choose a current membership plan to continue.
-          </p>
-          <Link className="btn btn-accent mt-3" to="/">
-            Browse plans
-          </Link>
-        </section>
-      </main>
+      <div className="min-h-screen bg-surface text-on-surface">
+        <StandaloneHeader actions={<Link className="standalone-action-link standalone-home-link" to="/">Home</Link>} />
+        <main className="auth-page">
+          <section className="auth-main m-auto text-center">
+            <h1 className="auth-heading">Plan not found</h1>
+            <p className="auth-sub">
+              Choose a current membership plan to continue.
+            </p>
+            <Link className="btn btn-accent mt-3" to="/">
+              Browse plans
+            </Link>
+          </section>
+        </main>
+      </div>
     );
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -76,34 +80,19 @@ export default function CheckoutPage() {
     "w-full rounded-xl border border-outline-variant/70 bg-surface-container-low px-4 py-3 font-body-md text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
   return (
     <div className="min-h-screen bg-surface text-on-surface font-body-lg text-body-lg antialiased selection:bg-primary selection:text-on-primary">
-      <header className="sticky top-4 z-50 w-full bg-transparent">
-        <nav className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 md:px-8">
-          <Link
-            className="flex items-center gap-2.5 rounded-full bg-surface-container-lowest px-5 py-2.5 shadow-sm"
-            to="/"
-          >
-            <span className="h-2.5 w-2.5 rounded-full bg-primary" />
-            <span className="font-headline-sm text-headline-sm font-bold tracking-tight">
-              SPORTS CLUB
-            </span>
-          </Link>
-          <div className="flex items-center gap-2">
-            <Link
-              className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest px-5 py-2.5 font-label-md text-label-md font-semibold shadow-sm hover:text-primary"
-              to="/#memberships"
-            >
+      <StandaloneHeader
+        actions={
+          <>
+            <Link className="standalone-action-link" to="/#memberships">
               <Icon name="arrow_back" className="text-base" />
               Plans
             </Link>
-            <Link
-              className="rounded-full bg-inverse-surface px-5 py-2.5 font-label-md text-label-md font-semibold text-inverse-on-surface shadow-sm"
-              to="/dashboard"
-            >
+            <Link className="standalone-action-link standalone-action-primary standalone-dashboard-link checkout-dashboard-link" to="/dashboard">
               Dashboard
             </Link>
-          </div>
-        </nav>
-      </header>
+          </>
+        }
+      />
       <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-10 md:px-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -138,7 +127,7 @@ export default function CheckoutPage() {
           >
             <path
               d="M120 520C240 420 320 260 480 220C640 180 720 80 820 40"
-              stroke="#71dc92"
+              stroke="rgb(var(--sc-inverse-primary))"
               strokeDasharray="6 6"
               strokeWidth="2"
             />
@@ -146,13 +135,13 @@ export default function CheckoutPage() {
               cx="240"
               cy="280"
               r="180"
-              stroke="#71dc92"
+              stroke="rgb(var(--sc-inverse-primary))"
               strokeWidth="1.5"
             />
           </svg>
           <div className="relative z-10 grid items-start gap-8 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-5">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5">
+              <span className="inline-flex items-center gap-2 rounded-full bg-inverse-on-surface/10 px-4 py-1.5">
                 <span className="h-2 w-2 rounded-full bg-inverse-primary" />
                 <span className="font-label-md text-label-md tracking-widest">
                   {plan.badge.toUpperCase()}
@@ -185,7 +174,7 @@ export default function CheckoutPage() {
                   </li>
                 ))}
               </ul>
-              <div className="space-y-1 rounded-lg bg-white/10 p-4">
+              <div className="space-y-1 rounded-lg bg-inverse-on-surface/10 p-4">
                 <p className="font-label-sm text-label-sm text-inverse-primary">
                   PAYING TO
                 </p>

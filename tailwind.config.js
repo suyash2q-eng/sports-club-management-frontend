@@ -64,6 +64,7 @@ export default {
         background: "rgb(var(--sc-background) / <alpha-value>)",
         outline: "rgb(var(--sc-outline) / <alpha-value>)",
         "surface-dim": "rgb(var(--sc-surface-dim) / <alpha-value>)",
+        scrim: "rgb(var(--sc-scrim) / <alpha-value>)",
         "primary-fixed": "rgb(var(--sc-primary-fixed) / <alpha-value>)",
         "tertiary-container":
           "rgb(var(--sc-tertiary-container) / <alpha-value>)",

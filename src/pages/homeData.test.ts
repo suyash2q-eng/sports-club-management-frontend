@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Tournament } from "@/types";
-import { getUpcomingTournaments } from "./homeData";
+import { getTournamentSchedule, getUpcomingTournaments } from "./homeData";
 
 const tournaments: Tournament[] = [
   {
@@ -48,5 +48,15 @@ describe("getUpcomingTournaments", () => {
     expect(
       getUpcomingTournaments([tournaments[1], tournaments[1]], "2026-12-11"),
     ).toHaveLength(1);
+  });
+});
+
+describe("getTournamentSchedule", () => {
+  it("includes completed fixtures and deduplicates the full calendar", () => {
+    expect(
+      getTournamentSchedule([tournaments[1], tournaments[2], tournaments[0], tournaments[1]]).map(
+        ({ tournament_id }) => tournament_id,
+      ),
+    ).toEqual([3, 1, 2]);
   });
 });

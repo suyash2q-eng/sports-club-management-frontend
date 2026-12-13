@@ -2,7 +2,7 @@
 .member-view-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .member-view-toggle { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--line); background: var(--card); }
 .member-view-toggle button { display: inline-flex; min-height: 36px; align-items: center; gap: 7px; padding: 0 11px; border: 0; background: transparent; color: var(--muted); font-size: .72rem; font-weight: 700; cursor: pointer; }
-.member-view-toggle button.is-active { background: var(--green); color: #fff; }
+.member-view-toggle button.is-active { background: var(--green); color: rgb(var(--sc-on-primary)); }
 .member-view-caption { color: var(--muted); font-size: .68rem; }
 .member-directory { display: grid; gap: 12px; min-width: 0; }
 .member-directory-tools { display: grid; grid-template-columns: minmax(220px,1.3fr) repeat(3,minmax(120px,.7fr)); align-items: end; gap: 9px; padding: 10px; border: 1px solid var(--line); background: var(--card); }
@@ -25,9 +25,9 @@
 .member-roster-card.is-selected { z-index: 1; background: var(--mint); box-shadow: inset 3px 0 var(--green); }
 .member-roster-card:focus-visible { z-index: 2; outline: 2px solid var(--green); outline-offset: -2px; }
 .member-card-index { grid-column: 1 / -1; justify-self: end; color: var(--green); font: 700 .61rem var(--font-body); font-variant-numeric: tabular-nums; }
-.member-card-portrait { position: relative; display: grid; min-height: 92px; grid-row: 2 / span 2; place-items: center; overflow: hidden; border: 1px solid rgb(25 80 45 / .2); background: linear-gradient(145deg,#dcebdd,#c7ddcd); color: #12351f; }
-.member-card-portrait::before, .member-profile-mark::before { position: absolute; inset: 12% 16%; border: 1px solid rgb(18 53 31 / .2); content: ""; }
-.member-card-portrait::after, .member-profile-mark::after { position: absolute; top: 50%; right: 0; left: 0; height: 1px; background: rgb(18 53 31 / .16); content: ""; }
+.member-card-portrait { position: relative; display: grid; min-height: 92px; grid-row: 2 / span 2; place-items: center; overflow: hidden; border: 1px solid rgb(var(--sc-avatar-foreground) / .2); background: linear-gradient(145deg, rgb(var(--sc-avatar-background)), rgb(var(--sc-avatar-highlight))); color: rgb(var(--sc-avatar-foreground)); }
+.member-card-portrait::before, .member-profile-mark::before { position: absolute; inset: 12% 16%; border: 1px solid rgb(var(--sc-avatar-foreground) / .2); content: ""; }
+.member-card-portrait::after, .member-profile-mark::after { position: absolute; top: 50%; right: 0; left: 0; height: 1px; background: rgb(var(--sc-avatar-foreground) / .16); content: ""; }
 .member-card-portrait > span { position: relative; z-index: 1; font: 700 2rem/.9 var(--font-display); letter-spacing: -.07em; }
 .member-card-copy { display: grid; min-width: 0; align-content: center; gap: 4px; }
 .member-card-copy strong { overflow-wrap: anywhere; color: var(--ink); font: 650 .85rem/1.15 var(--font-body); }
@@ -38,7 +38,7 @@
 .member-profile-heading { display: flex; justify-content: space-between; gap: 10px; padding-bottom: 9px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .55rem; font-weight: 750; letter-spacing: .08em; }
 .member-profile-heading span:first-child { color: var(--green); }
 .member-profile-hero { display: flex; align-items: center; gap: 14px; min-width: 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); animation: member-profile-enter 240ms cubic-bezier(.2,.8,.2,1) both; }
-.member-profile-mark { position: relative; display: grid; width: 88px; height: 98px; flex: 0 0 88px; place-items: center; overflow: hidden; border: 1px solid rgb(25 80 45 / .26); background: linear-gradient(145deg,#dcebdd,#c7ddcd); color: #12351f; }
+.member-profile-mark { position: relative; display: grid; width: 88px; height: 98px; flex: 0 0 88px; place-items: center; overflow: hidden; border: 1px solid rgb(var(--sc-avatar-foreground) / .26); background: linear-gradient(145deg, rgb(var(--sc-avatar-background)), rgb(var(--sc-avatar-highlight))); color: rgb(var(--sc-avatar-foreground)); }
 .member-profile-mark > span { position: relative; z-index: 1; font: 700 2rem/.9 var(--font-display); letter-spacing: -.07em; }
 .member-profile-hero > div:last-child { min-width: 0; }
 .member-profile-hero p { margin: 0 0 4px; color: var(--green); font-size: .58rem; font-weight: 750; letter-spacing: .09em; }
@@ -58,10 +58,10 @@
 .member-contact-address { grid-column: 1 / -1; }
 .member-association-list { display: grid; border-top: 1px solid var(--line); }
 .member-association-row { display: grid; min-width: 0; grid-template-columns: 28px minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); }
-.member-association-mark { display: grid; width: 27px; height: 27px; place-items: center; background: var(--forest); color: #eff6ed; font: 700 .75rem var(--font-display); }
-.member-association-mark.pass-bronze { background: #66503a; }
-.member-association-mark.pass-silver { background: #697575; }
-.member-association-mark.pass-gold { background: #8d6e1f; }
+.member-association-mark { display: grid; width: 27px; height: 27px; place-items: center; background: var(--forest); color: rgb(var(--sc-inverse-on-surface)); font: 700 .75rem var(--font-display); }
+.member-association-mark.pass-bronze { background: rgb(var(--sc-plan-bronze-marker)); }
+.member-association-mark.pass-silver { background: rgb(var(--sc-plan-silver-marker)); }
+.member-association-mark.pass-gold { background: rgb(var(--sc-plan-gold-marker)); }
 .member-association-copy { display: grid; min-width: 0; gap: 2px; }
 .member-association-copy strong { color: var(--ink); font-size: .67rem; }
 .member-association-copy small { color: var(--muted); font-size: .58rem; }
@@ -93,7 +93,7 @@
 .member-directory-empty > span { color: var(--green); font-size: .58rem; font-weight: 750; letter-spacing: .1em; }
 .member-directory-empty h2 { margin: 0; color: var(--ink); font: 700 1.5rem var(--font-display); }
 .member-directory-empty p { margin: 0; color: var(--muted); font-size: .75rem; }
-.member-directory-empty button { min-height: 36px; padding: 0 12px; border: 1px solid var(--green); background: var(--green); color: #fff; font-size: .7rem; font-weight: 700; cursor: pointer; }
+.member-directory-empty button { min-height: 36px; padding: 0 12px; border: 1px solid var(--green); background: var(--green); color: rgb(var(--sc-on-primary)); font-size: .7rem; font-weight: 700; cursor: pointer; }
 @keyframes member-card-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes member-profile-enter { from { opacity: .5; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 1100px) {

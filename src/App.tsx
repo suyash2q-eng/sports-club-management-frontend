@@ -11,6 +11,8 @@ import { AppShell } from "@/components/AppShell";
 import { LoadingState } from "@/components/ui/States";
 import { useAuth } from "@/features/auth/AuthContext";
 import { legacyPathFor } from "@/lib/routes";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { StandaloneHeader } from "@/components/StandaloneHeader";
 
 const HomePage = lazy(() => import("@/pages/HomePage"));
 const AuthPage = lazy(() => import("@/pages/AuthPage"));
@@ -50,25 +52,33 @@ function AuthOnly({ mode }: { mode: "login" | "signup" }) {
   return <AuthPage mode={mode} />;
 }
 
+function NotFoundPage() {
+  useDocumentTitle("Page not found");
+  return (
+    <div className="min-h-screen bg-surface text-on-surface">
+      <StandaloneHeader actions={<a className="standalone-action-link standalone-home-link" href="/">Home</a>} />
+      <main className="auth-page">
+        <section className="auth-main mx-auto my-auto w-full max-w-xl text-center">
+          <p className="auth-sub">404 · NOT FOUND</p>
+          <h1 className="auth-heading">That page is out of bounds.</h1>
+          <p className="auth-sub">
+            The address may be outdated or the page may have moved.
+          </p>
+          <a className="btn btn-accent mt-4 rounded-pill px-4" href="/">
+            Back to club home
+          </a>
+        </section>
+      </main>
+    </div>
+  );
+}
+
 function LegacyOrNotFound() {
   const location = useLocation();
   const destination = legacyPathFor(location.pathname);
   if (destination)
     return <Navigate to={`${destination}${location.search}`} replace />;
-  return (
-    <main className="auth-page">
-      <section className="auth-main mx-auto my-auto w-full max-w-xl text-center">
-        <p className="auth-sub">404 · NOT FOUND</p>
-        <h1 className="auth-heading">That page is out of bounds.</h1>
-        <p className="auth-sub">
-          The address may be outdated or the page may have moved.
-        </p>
-        <a className="btn btn-accent mt-4 rounded-pill px-4" href="/">
-          Back to club home
-        </a>
-      </section>
-    </main>
-  );
+  return <NotFoundPage />;
 }
 
 function RouteScrollManager() {

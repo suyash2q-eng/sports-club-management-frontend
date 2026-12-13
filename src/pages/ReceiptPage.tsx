@@ -4,6 +4,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { LoadingState } from "@/components/ui/States";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Icon } from "@/components/ui/Icon";
+import { StandaloneHeader } from "@/components/StandaloneHeader";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { formatCurrency } from "@/lib/utils";
 import { formatDate } from "@/lib/dates";
@@ -25,22 +26,28 @@ export default function ReceiptPage() {
 
   if (query.isLoading)
     return (
-      <div className="min-h-screen bg-surface pt-20">
-        <LoadingState label="Loading receipt…" />
+      <div className="min-h-screen bg-surface text-on-surface">
+        <StandaloneHeader actions={<Link className="standalone-action-link standalone-dashboard-link" to="/dashboard">Dashboard</Link>} />
+        <main className="pt-10">
+          <LoadingState label="Loading receipt…" />
+        </main>
       </div>
     );
   if (query.isError || !query.data)
     return (
-      <main className="auth-page">
-        <section className="auth-main m-auto text-center">
-          <Icon name="receipt_long" className="text-4xl text-error" />
-          <h1 className="auth-heading">Receipt unavailable</h1>
-          <p className="auth-sub">{errorMessage(query.error)}</p>
-          <Link className="btn btn-accent mt-3" to="/dashboard">
-            Back to dashboard
-          </Link>
-        </section>
-      </main>
+      <div className="min-h-screen bg-surface text-on-surface">
+        <StandaloneHeader actions={<Link className="standalone-action-link standalone-dashboard-link" to="/dashboard">Dashboard</Link>} />
+        <main className="auth-page">
+          <section className="auth-main m-auto text-center">
+            <Icon name="receipt_long" className="text-4xl text-error" />
+            <h1 className="auth-heading">Receipt unavailable</h1>
+            <p className="auth-sub">{errorMessage(query.error)}</p>
+            <Link className="btn btn-accent mt-3" to="/dashboard">
+              Back to dashboard
+            </Link>
+          </section>
+        </main>
+      </div>
     );
 
   const { payment, subscription } = query.data;
@@ -48,33 +55,16 @@ export default function ReceiptPage() {
     payment.payment_status === "paid" || payment.payment_status === "completed";
   return (
     <div className="min-h-screen bg-surface text-on-surface font-body-lg text-body-lg antialiased selection:bg-primary selection:text-on-primary">
-      <header className="sticky top-4 z-50 w-full print:hidden">
-        <nav className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 md:px-8">
-          <Link
-            className="flex items-center gap-2.5 rounded-full bg-surface-container-lowest px-5 py-2.5 shadow-sm"
-            to="/"
-          >
-            <span className="h-2.5 w-2.5 rounded-full bg-primary" />
-            <span className="font-headline-sm text-headline-sm font-bold tracking-tight">
-              SPORTS CLUB
-            </span>
-          </Link>
-          <div className="flex items-center gap-2">
-            <Link
-              className="rounded-full bg-surface-container-lowest px-5 py-2.5 font-label-md text-label-md font-semibold shadow-sm hover:text-primary"
-              to="/"
-            >
-              Home
-            </Link>
-            <Link
-              className="rounded-full bg-inverse-surface px-5 py-2.5 font-label-md text-label-md font-semibold text-inverse-on-surface shadow-sm"
-              to="/dashboard"
-            >
-              Dashboard
-            </Link>
-          </div>
-        </nav>
-      </header>
+      <div className="print:hidden">
+        <StandaloneHeader
+          actions={
+            <>
+              <Link className="standalone-action-link standalone-home-link" to="/">Home</Link>
+              <Link className="standalone-action-link standalone-action-primary standalone-dashboard-link" to="/dashboard">Dashboard</Link>
+            </>
+          }
+        />
+      </div>
       <main className="mx-auto flex w-full max-w-3xl flex-1 items-center px-4 py-10 md:px-8">
         <section className="w-full overflow-hidden rounded-xl border border-outline-variant/50 bg-surface-container-lowest shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-4 bg-inverse-surface px-8 py-7 text-inverse-on-surface">

@@ -1,7 +1,7 @@
 .membership-page { display: grid; gap: 12px; min-width: 0; }
 .membership-view-toggle { display: flex; width: fit-content; gap: 3px; padding: 3px; border: 1px solid var(--line); background: var(--card); }
 .membership-view-toggle button { min-height: 36px; padding: 0 12px; border: 0; background: transparent; color: var(--muted); font-size: .72rem; font-weight: 700; cursor: pointer; }
-.membership-view-toggle button.is-active { background: var(--green); color: #fff; }
+.membership-view-toggle button.is-active { background: var(--green); color: rgb(var(--sc-on-primary)); }
 .membership-center { display: grid; gap: 13px; min-width: 0; }
 .membership-overview { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); background: var(--card); }
 .membership-overview > div { display: grid; gap: 4px; padding: 10px 15px; border-right: 1px solid var(--line); }
@@ -9,7 +9,7 @@
 .membership-overview span { color: var(--muted); font-size: .57rem; font-weight: 750; letter-spacing: .08em; }
 .membership-overview strong { color: var(--ink); font: 700 1.55rem/.95 var(--font-display); font-variant-numeric: tabular-nums; }
 .membership-overview > div:nth-child(2) strong { color: var(--green); }
-.membership-overview > div:nth-child(3) strong { color: #9c701b; }
+.membership-overview > div:nth-child(3) strong { color: rgb(var(--sc-plan-gold)); }
 .membership-overview > div:nth-child(4) strong { color: var(--muted); }
 .membership-plan-section { display: grid; gap: 10px; }
 .membership-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 14px; }
@@ -33,9 +33,9 @@
 .membership-plan-benefits small::before { width: 5px; height: 5px; flex: 0 0 5px; margin-top: 4px; background: var(--green); content: ""; }
 .membership-plan-action { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 7px; border-top: 1px solid var(--line); color: var(--green); font-size: .61rem; font-weight: 750; }
 .membership-plan-action::after { content: "↗"; }
-.membership-plan-card.plan-bronze { border-top: 3px solid #96764c; }
-.membership-plan-card.plan-silver { border-top: 3px solid #879899; }
-.membership-plan-card.plan-gold { border-top: 3px solid #c39835; }
+.membership-plan-card.plan-bronze { border-top: 3px solid rgb(var(--sc-plan-bronze)); }
+.membership-plan-card.plan-silver { border-top: 3px solid rgb(var(--sc-plan-silver)); }
+.membership-plan-card.plan-gold { border-top: 3px solid rgb(var(--sc-plan-gold)); }
 .membership-workbench { display: grid; grid-template-columns: minmax(0,1fr) minmax(330px,.8fr); min-width: 0; border: 1px solid var(--line); background: var(--card); }
 .membership-subscription-index { min-width: 0; border-right: 1px solid var(--line); }
 .membership-subscription-index > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; border-bottom: 1px solid var(--line); }

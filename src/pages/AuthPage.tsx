@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Icon } from "@/components/ui/Icon";
+import { StandaloneHeader } from "@/components/StandaloneHeader";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { errorMessage } from "@/services";
 
@@ -73,34 +74,22 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <div className="min-h-screen bg-surface text-on-surface font-body-lg text-body-lg antialiased selection:bg-primary selection:text-on-primary">
-      <header className="sticky top-4 z-50 w-full bg-transparent">
-        <nav className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 md:px-8">
-          <Link
-            className="flex items-center gap-2.5 rounded-full bg-surface-container-lowest px-5 py-2.5 shadow-sm transition active:scale-95"
-            to="/"
-          >
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-primary" />
-            <span className="font-headline-sm text-headline-sm font-bold tracking-tight">
-              SPORTS CLUB
-            </span>
-          </Link>
-          <div className="flex items-center gap-2">
-            <Link
-              className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest px-5 py-2.5 font-label-md text-label-md font-semibold shadow-sm transition-colors hover:text-primary"
-              to="/"
-            >
+      <StandaloneHeader
+        actions={
+          <>
+            <Link className="standalone-action-link standalone-home-link" to="/">
               <Icon name="arrow_back" className="text-base" />
               Home
             </Link>
             <Link
-              className="rounded-full bg-inverse-surface px-5 py-2.5 font-label-md text-label-md font-semibold text-inverse-on-surface shadow-sm transition-colors hover:bg-primary hover:text-on-primary"
+              className="standalone-action-link standalone-action-primary"
               to={`/${isLogin ? "signup" : "login"}${nextQuery}`}
             >
               {isLogin ? "Join now" : "Sign in"}
             </Link>
-          </div>
-        </nav>
-      </header>
+          </>
+        }
+      />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-4 py-10 md:px-8">
         <section className="relative w-full overflow-hidden rounded-xl bg-inverse-surface p-6 text-inverse-on-surface shadow-sm md:p-10">
@@ -112,7 +101,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
           >
             <path
               d="M120 520C240 420 320 260 480 220C640 180 720 80 820 40"
-              stroke="#71dc92"
+              stroke="rgb(var(--sc-inverse-primary))"
               strokeDasharray="6 6"
               strokeWidth="2"
             />
@@ -120,14 +109,14 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
               cx="240"
               cy="280"
               r="180"
-              stroke="#71dc92"
+              stroke="rgb(var(--sc-inverse-primary))"
               strokeWidth="1.5"
             />
-            <circle cx="240" cy="280" r="260" stroke="#71dc92" />
+            <circle cx="240" cy="280" r="260" stroke="rgb(var(--sc-inverse-primary))" />
           </svg>
           <div className="relative z-10 grid items-center gap-10 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-6">
-              <span className="inline-flex items-center gap-2.5 rounded-full bg-white/10 px-4 py-1.5">
+              <span className="inline-flex items-center gap-2.5 rounded-full bg-inverse-on-surface/10 px-4 py-1.5">
                 <span className="h-2 w-2 rounded-full bg-tertiary-fixed-dim" />
                 <span className="font-label-md text-label-md tracking-widest">
                   EST. 1998 · MUMBAI
@@ -145,7 +134,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
                   ["TRAINING", "Sessions and coaching"],
                   ["MEMBERSHIP", "Plans and competitions"],
                 ].map(([label, value]) => (
-                  <div key={label} className="rounded-lg bg-white/10 p-3.5">
+                  <div key={label} className="rounded-lg bg-inverse-on-surface/10 p-3.5">
                     <p className="font-label-sm text-label-sm text-inverse-primary">
                       {label}
                     </p>

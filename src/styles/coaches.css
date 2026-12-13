@@ -23,7 +23,7 @@
 .coach-index-roster { grid-auto-columns: minmax(205px,1fr); gap: 7px; mask-image: linear-gradient(90deg,#000 0%,#000 calc(100% - 20px),transparent 100%); }
 .coach-index-roster-item { min-height: 72px; grid-template-columns: 48px minmax(0,1fr) 18px; border-color: var(--line); background: var(--card); }
 .coach-index-roster-item:hover, .coach-index-roster-item.is-selected { border-color: var(--green); background: var(--mint); }
-.coach-index-roster-thumb { background: var(--sage); color: var(--forest); font: 700 .95rem var(--font-display); }
+.coach-index-roster-thumb { border: 1px solid var(--line-strong); background: var(--mint); color: var(--green-dark); font: 700 .95rem var(--font-display); }
 .coach-index-roster-thumb > span { display: grid; width: 100%; height: 100%; place-items: center; }
 .coach-index-roster-copy strong { color: var(--ink); }
 .coach-index-roster-number { color: var(--green); }

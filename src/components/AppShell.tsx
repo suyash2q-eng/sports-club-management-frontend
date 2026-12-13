@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useTheme, type ThemeMode } from "@/features/theme/ThemeContext";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface NavItem {
   to: string;
@@ -362,6 +363,7 @@ export function AppShell() {
                 <i className="bi bi-shield-lock" />
               </a>
             ) : null}
+            <ThemeToggle className="utility-btn" />
             <div className="dropdown app-menu">
               <button
                 className="utility-btn"

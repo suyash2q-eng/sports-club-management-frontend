@@ -200,7 +200,7 @@ test("signed-in home navigation keeps theme and sign-out on the main row", async
   await page.goto("/");
 
   const brand = page.getByRole("link", { name: "Sports Club home" });
-  const theme = page.getByRole("button", { name: /Theme:/ });
+  const theme = page.getByRole("button", { name: /Switch to (light|dark) theme/i });
   const signOut = page.getByRole("button", { name: "Sign out" });
   const [brandBox, themeBox, signOutBox] = await Promise.all([
     brand.boundingBox(),
@@ -568,7 +568,8 @@ test("homepage keeps editorial coach profiles separate from club staff records",
   const tournamentList = page.getByTestId("tournament-list");
   const listBounds = await tournamentList.boundingBox();
   expect(listBounds).not.toBeNull();
-  expect(listBounds!.width).toBeLessThanOrEqual(1024);
+  expect(listBounds!.width).toBeGreaterThan(1024);
+  expect(listBounds!.width).toBeLessThanOrEqual(1280);
 
   await page.getByRole("button", { name: "Close coach profile" }).click();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -578,6 +579,49 @@ test("homepage keeps editorial coach profiles separate from club staff records",
   await expect(actionPhoto).toHaveAttribute("src", "/images/coach-portrait-pep-guardiola.jpg");
   await expect.poll(() => actionPhoto.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await expect(actionPhoto).toHaveCSS("object-fit", "cover");
+});
+
+test("homepage calendar expands beyond upcoming fixtures to the full schedule", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const calendar = page.locator("#tournaments");
+  const calendarBounds = await calendar.boundingBox();
+  expect(calendarBounds).not.toBeNull();
+  expect(calendarBounds!.width).toBeGreaterThan(1024);
+  expect(calendarBounds!.width).toBeLessThanOrEqual(1280);
+  await expect(calendar.getByRole("heading", { name: /on the calendar/i })).toBeVisible();
+
+  const fixtureList = page.getByTestId("tournament-list");
+  const toggle = page.locator("#tournaments .schedule-toggle");
+  await expect(fixtureList.locator(".fixture-row:not(.is-collapsed)")).toHaveCount(3);
+  await expect(fixtureList.locator(".fixture-row-featured")).toHaveCount(1);
+  await expect(fixtureList.getByText("NEXT FIXTURE")).toBeVisible();
+
+  await toggle.click();
+
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(fixtureList.locator(".fixture-row:not(.is-collapsed)")).toHaveCount(4);
+  await expect(fixtureList).toContainText("Aqua Sprint Meet");
+  await expect(fixtureList.getByText("Completed")).toBeVisible();
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(fixtureList.locator(".fixture-row:not(.is-collapsed)")).toHaveCount(3);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileMetrics = await page.evaluate(() => ({
+    documentWidth: document.documentElement.scrollWidth,
+    viewportWidth: window.innerWidth,
+    actionHeight: document.querySelector(".fixture-register")?.getBoundingClientRect().height,
+  }));
+  expect(mobileMetrics.documentWidth).toBe(mobileMetrics.viewportWidth);
+  expect(mobileMetrics.actionHeight).toBeGreaterThanOrEqual(44);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => fixtureList.locator(".fixture-row").first().evaluate(
+    (row) => getComputedStyle(row).transitionDuration,
+  )).toBe("0s");
 });
 
 test("coach story expands seven sourced professional portraits as visitors scroll", async ({ page }) => {

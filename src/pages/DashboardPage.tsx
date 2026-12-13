@@ -38,7 +38,14 @@ function SportMix({ sessions }: { sessions: TrainingSession[] }) {
   const groups = getSportSessionDistribution(sessions);
   const total = groups.reduce((sum, group) => sum + group.sessions, 0);
   const circumference = 2 * Math.PI * 39;
-  const colors = ["#57cf87", "#58b7d8", "#e7ad52", "#d6768c", "#9384dc", "#9ebd5d"];
+  const colors = [
+    "rgb(var(--sc-chart-1))",
+    "rgb(var(--sc-chart-2))",
+    "rgb(var(--sc-chart-3))",
+    "rgb(var(--sc-chart-4))",
+    "rgb(var(--sc-chart-5))",
+    "rgb(var(--sc-chart-6))",
+  ];
   const visibleGroups = groups.slice(0, 4);
   const otherSessions = groups.slice(4).reduce((sum, group) => sum + group.sessions, 0);
 

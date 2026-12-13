@@ -22,10 +22,14 @@ const STORAGE_KEY = "matchday-theme";
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function readStoredMode(): ThemeMode {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  return stored === "dark" || stored === "light" || stored === "system"
-    ? stored
-    : "light";
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    return stored === "dark" || stored === "light" || stored === "system"
+      ? stored
+      : "dark";
+  } catch {
+    return "dark";
+  }
 }
 
 function systemPrefersDark(): boolean {
@@ -42,6 +46,9 @@ function applyTheme(resolved: "light" | "dark") {
   document.documentElement.setAttribute("data-theme", resolved);
   document.documentElement.classList.toggle("dark", resolved === "dark");
   document.documentElement.style.colorScheme = resolved;
+  document
+    .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    ?.setAttribute("content", resolved === "dark" ? "#08110c" : "#f3f6f2");
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -55,7 +62,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     applyTheme(resolved);
-    localStorage.setItem(STORAGE_KEY, mode);
+    try {
+      localStorage.setItem(STORAGE_KEY, mode);
+    } catch {
+      // Keep the selected appearance for this session when storage is unavailable.
+    }
   }, [mode, resolved]);
 
   const setMode = useCallback((next: ThemeMode) => setModeState(next), []);
