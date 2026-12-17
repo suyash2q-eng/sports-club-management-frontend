@@ -2,8 +2,6 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { SportDiagram } from "@/components/SportDiagram";
 import { ErrorState, LoadingState } from "@/components/ui/States";
-import { env } from "@/config/env";
-import { useAuth } from "@/features/auth/AuthContext";
 import { useTournamentsQuery } from "@/hooks/queries";
 import { formatDate, toISODate } from "@/lib/dates";
 import { formatCurrency } from "@/lib/utils";
@@ -17,9 +15,7 @@ const phaseOptions: Array<{ value: "all" | TournamentPhase; label: string }> = [
 ];
 
 export function TournamentExplorer() {
-  const { isStaff } = useAuth();
-  const enabled = isStaff || env.seedEnabled;
-  const result = useTournamentsQuery("", enabled);
+  const result = useTournamentsQuery();
   const [search, setSearch] = useState("");
   const [phaseFilter, setPhaseFilter] = useState<"all" | TournamentPhase>("all");
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -50,7 +46,6 @@ export function TournamentExplorer() {
     completed: tournaments.filter((event) => getTournamentPhase(event, today) === "completed").length,
   };
 
-  if (!enabled) return <div className="competition-empty" role="status"><strong>Competition data restricted</strong><p>The connected API does not expose tournament records to this account role.</p></div>;
   if (result.isLoading) return <LoadingState label="Loading competition calendar…" />;
   if (result.isError) return <ErrorState message="We couldn’t load the tournament calendar." onRetry={() => void result.refetch()} />;
 

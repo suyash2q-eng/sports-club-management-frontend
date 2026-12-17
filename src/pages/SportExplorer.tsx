@@ -2,14 +2,12 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { SportDiagram } from "@/components/SportDiagram";
 import { WeekActivityChart } from "@/components/WeekActivityChart";
-import { useAuth } from "@/features/auth/AuthContext";
 import {
   useCoachesQuery,
   useFacilitiesQuery,
   useSessionsQuery,
   useTournamentsQuery,
 } from "@/hooks/queries";
-import { env } from "@/config/env";
 import { addDays, formatDate, formatTime, toISODate } from "@/lib/dates";
 import { formatCurrency } from "@/lib/utils";
 import type { Sport } from "@/types";
@@ -33,14 +31,12 @@ export function SportExplorer({
   error,
   onRetry,
 }: SportExplorerProps) {
-  const { isStaff } = useAuth();
-  const relatedDataEnabled = isStaff || env.seedEnabled;
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [today] = useState(() => toISODate(new Date()));
-  const coachesQuery = useCoachesQuery("", relatedDataEnabled);
-  const facilitiesQuery = useFacilitiesQuery("", relatedDataEnabled);
-  const sessionsQuery = useSessionsQuery({}, relatedDataEnabled);
-  const tournamentsQuery = useTournamentsQuery("", relatedDataEnabled);
+  const coachesQuery = useCoachesQuery();
+  const facilitiesQuery = useFacilitiesQuery();
+  const sessionsQuery = useSessionsQuery();
+  const tournamentsQuery = useTournamentsQuery();
   const searchNeedle = search.trim().toLocaleLowerCase();
   const filteredSports = sports
     .filter((sport) =>

@@ -2,8 +2,6 @@ import { useState } from "react";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { SearchBox } from "@/components/ui/SearchBox";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { env } from "@/config/env";
-import { useAuth } from "@/features/auth/AuthContext";
 import { useEquipmentQuery } from "@/hooks/queries";
 import { formatCurrency } from "@/lib/utils";
 import { formatDate } from "@/lib/dates";
@@ -44,9 +42,7 @@ function EquipmentIllustration({ item }: { item: { equipment_name: string; sport
 }
 
 export function EquipmentExplorer() {
-  const { isStaff } = useAuth();
-  const enabled = isStaff || env.seedEnabled;
-  const query = useEquipmentQuery("", enabled);
+  const query = useEquipmentQuery();
   const [search, setSearch] = useState("");
   const [sportFilter, setSportFilter] = useState("all");
   const [conditionFilter, setConditionFilter] = useState("all");
@@ -71,9 +67,6 @@ export function EquipmentExplorer() {
   const conditionCounts = getEquipmentConditionCounts(inventory);
   const alertCount = conditionCounts.Fair + conditionCounts.Poor;
 
-  if (!enabled) {
-    return <div className="equipment-empty" role="status"><strong>Inventory data restricted</strong><span>The connected API does not expose equipment records to this account role.</span></div>;
-  }
   if (query.isLoading) return <LoadingState label="Loading sports inventory…" />;
   if (query.isError) return <ErrorState message="We couldn’t load equipment records." onRetry={() => void query.refetch()} />;
 

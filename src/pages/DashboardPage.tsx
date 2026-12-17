@@ -4,7 +4,6 @@ import { SportDiagram } from "@/components/SportDiagram";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { MEMBERSHIP_PLANS } from "@/config/plans";
-import { env } from "@/config/env";
 import { useAuth } from "@/features/auth/AuthContext";
 import {
   useDashboardQuery,
@@ -176,11 +175,10 @@ function MemberPasses({ data }: { data: Awaited<ReturnType<typeof useDashboardQu
 export default function DashboardPage() {
   const { user, isStaff } = useAuth();
   const dashboardQuery = useDashboardQuery();
-  const relatedDataEnabled = isStaff || env.seedEnabled;
   const week = getWeekWindow();
-  const sessionsQuery = useSessionsQuery({ week: week.weekStart }, relatedDataEnabled);
-  const tournamentsQuery = useTournamentsQuery("", relatedDataEnabled);
-  const facilitiesQuery = useFacilitiesQuery("", relatedDataEnabled);
+  const sessionsQuery = useSessionsQuery({ week: week.weekStart });
+  const tournamentsQuery = useTournamentsQuery();
+  const facilitiesQuery = useFacilitiesQuery();
   const [selectedDay, setSelectedDay] = useState(
     week.todayIndex === null ? week.days[0] : week.days[week.todayIndex],
   );

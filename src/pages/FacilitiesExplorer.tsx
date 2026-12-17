@@ -4,17 +4,13 @@ import { Link } from "react-router-dom";
 import { SportDiagram } from "@/components/SportDiagram";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { SearchBox } from "@/components/ui/SearchBox";
-import { env } from "@/config/env";
-import { useAuth } from "@/features/auth/AuthContext";
 import { useFacilitiesQuery, useSessionsQuery } from "@/hooks/queries";
 import { addDays, formatDate, formatTimeRange, toISODate } from "@/lib/dates";
 import type { Facility, TrainingSession } from "@/types";
 
 export function FacilitiesExplorer() {
-  const { isStaff } = useAuth();
-  const enabled = isStaff || env.seedEnabled;
-  const facilitiesQuery = useFacilitiesQuery("", enabled);
-  const sessionsQuery = useSessionsQuery({}, enabled);
+  const facilitiesQuery = useFacilitiesQuery();
+  const sessionsQuery = useSessionsQuery();
   const [search, setSearch] = useState("");
   const [sportFilter, setSportFilter] = useState("all");
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -51,9 +47,6 @@ export function FacilitiesExplorer() {
     )
     .slice(0, 4);
 
-  if (!enabled) {
-    return <div className="facility-empty-state" role="status"><span className="facility-label">FACILITY DATA RESTRICTED</span><p>The connected API does not expose facility records to this account role.</p></div>;
-  }
   if (facilitiesQuery.isLoading) return <LoadingState label="Loading venue explorer…" />;
   if (facilitiesQuery.isError) {
     return <ErrorState message="We couldn’t load facilities." onRetry={() => void facilitiesQuery.refetch()} />;
@@ -96,7 +89,7 @@ export function FacilitiesExplorer() {
               facility={facility}
               upcoming={upcoming}
               sessionsLoading={sessionsQuery.isLoading}
-              sessionsUnavailable={sessionsQuery.isError || !enabled}
+              sessionsUnavailable={sessionsQuery.isError}
             />
           ) : null}
         </>
