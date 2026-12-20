@@ -10,6 +10,8 @@ import type {
   Equipment,
   Facility,
   Member,
+  MemberRecord,
+  MemberSummary,
   MemberMembership,
   Membership,
   Payment,
@@ -31,7 +33,14 @@ import type {
   SessionFilters,
   SignupInput,
 } from "./types";
-import { request, requestCollection } from "./httpClient";
+import {
+  clearAccessToken,
+  refreshAccessToken,
+  request,
+  requestCollection,
+  setAccessToken,
+  setCsrfToken,
+} from "./httpClient";
 
 type Raw = Record<string, unknown>;
 
@@ -51,6 +60,23 @@ function nullableStr(value: unknown): string | null {
 }
 function clock(value: unknown): string {
   return str(value).slice(0, 5);
+}
+
+interface TokenAuthResponse {
+  access: string;
+  csrfToken?: string;
+  user: AuthUser;
+}
+
+async function establishApiSession(path: string, body: unknown): Promise<AuthUser> {
+  const result = await request<TokenAuthResponse>(path, {
+    method: "POST",
+    body,
+    retryAuth: false,
+  });
+  setAccessToken(result.access);
+  setCsrfToken(result.csrfToken || null);
+  return result.user;
 }
 
 function textMatch(value: unknown, needle: string): boolean {
@@ -100,6 +126,14 @@ function mapMember(raw: Raw): Member {
     phone: str(raw.phone),
     email: nullableStr(raw.email),
     address: str(raw.address),
+  };
+}
+function mapMemberSummary(raw: Raw): MemberSummary {
+  return {
+    name: str(raw.name),
+    sports: Array.isArray(raw.sports)
+      ? raw.sports.filter((sport): sport is string => typeof sport === "string")
+      : [],
   };
 }
 function mapMembership(raw: Raw): Membership {
@@ -269,22 +303,40 @@ async function fetchSessions(
 
 export const httpService: DataService = {
   async login(input: LoginInput): Promise<AuthUser> {
-    return request<AuthUser>(endpoint.auth.login, {
-      method: "POST",
-      body: input,
-    });
+    return establishApiSession(endpoint.auth.login, input);
   },
 
   async signup(input: SignupInput): Promise<AuthUser> {
-    return request<AuthUser>(endpoint.auth.signup, {
-      method: "POST",
-      body: input,
-    });
+    return establishApiSession(endpoint.auth.signup, input);
+  },
+
+  async googleLogin(idToken: string): Promise<AuthUser> {
+    return establishApiSession(endpoint.auth.google, { id_token: idToken });
+  },
+
+  async restoreSession(): Promise<AuthUser | null> {
+    if (!(await refreshAccessToken())) {
+      clearAccessToken();
+      return null;
+    }
+    try {
+      return await request<AuthUser>(endpoint.auth.me, { retryAuth: false });
+    } catch {
+      clearAccessToken();
+      return null;
+    }
   },
 
   async logout(): Promise<void> {
-    await request<void>(endpoint.auth.logout, { method: "POST" });
-    localStorage.removeItem("matchday-token");
+    try {
+      await request<void>(endpoint.auth.logout, {
+        method: "POST",
+        body: {},
+        retryAuth: false,
+      });
+    } finally {
+      clearAccessToken();
+    }
   },
 
   async getDashboard(user: AuthUser): Promise<DashboardData> {
@@ -300,6 +352,12 @@ export const httpService: DataService = {
       .slice(0, 5);
     const payments =
       user.isStaff || user.isSuperuser ? await fetchPayments() : [];
+    const myPayments = Array.isArray(raw.my_payments)
+      ? (raw.my_payments as Raw[]).map(mapPayment)
+      : [];
+    const mySubscriptions = Array.isArray(raw.my_subscriptions)
+      ? (raw.my_subscriptions as Raw[]).map(mapMemberMembership)
+      : [];
     return {
       counts: {
         members: num(countsRaw.members),
@@ -312,9 +370,12 @@ export const httpService: DataService = {
       },
       totalRevenue: num(raw.total_revenue),
       upcomingSessions,
-      recentPayments: payments.slice(0, 5),
-      myPayments: [],
-      mySubscriptions: [],
+      recentPayments: (user.isStaff || user.isSuperuser
+        ? payments
+        : myPayments
+      ).slice(0, 5),
+      myPayments,
+      mySubscriptions,
     };
   },
 
@@ -354,15 +415,25 @@ export const httpService: DataService = {
       .sort((a, b) => a.name.localeCompare(b.name));
   },
 
-  async listMembers(q = ""): Promise<Member[]> {
+  async listMembers(q = "", user?: AuthUser): Promise<MemberRecord[]> {
     const needle = q.trim().toLowerCase();
-    return (await fetchAll(endpoint.members, mapMember))
+    if (user?.isStaff || user?.isSuperuser) {
+      return (await fetchAll(endpoint.members, mapMember))
+        .filter(
+          (member) =>
+            !needle ||
+            textMatch(member.name, needle) ||
+            textMatch(member.email, needle) ||
+            textMatch(member.phone, needle),
+        )
+        .sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return (await fetchAll(endpoint.members, mapMemberSummary))
       .filter(
         (member) =>
           !needle ||
           textMatch(member.name, needle) ||
-          textMatch(member.email, needle) ||
-          textMatch(member.phone, needle),
+          member.sports.some((sport) => textMatch(sport, needle)),
       )
       .sort((a, b) => a.name.localeCompare(b.name));
   },

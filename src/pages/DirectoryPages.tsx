@@ -22,7 +22,7 @@ import { dataService } from "@/services";
 import { formatCurrency } from "@/lib/utils";
 import { formatDate } from "@/lib/dates";
 import type { ReactNode } from "react";
-import type { Coach } from "@/types";
+import type { Coach, Member, MemberSummary } from "@/types";
 import { CoachShowcase } from "./CoachShowcase";
 import { SportExplorer } from "./SportExplorer";
 import { FacilitiesExplorer } from "./FacilitiesExplorer";
@@ -31,6 +31,7 @@ import { TournamentExplorer } from "./TournamentExplorer";
 import { RegistrationExplorer } from "./RegistrationExplorer";
 import { StaffExplorer } from "./StaffExplorer";
 import { MembersShowcase } from "./MembersShowcase";
+import { PublicMembersDirectory } from "./PublicMembersDirectory";
 import { MembershipsExplorer } from "./MembershipsExplorer";
 import { PaymentsExplorer } from "./PaymentsExplorer";
 
@@ -194,10 +195,27 @@ const personCell = (name: string, subline?: string | null) => (
 );
 
 function MembersPage() {
+  const { isStaff } = useAuth();
   const { search, setSearch, query } = useSearch();
   const [view, setView] = useState<"directory" | "list">("directory");
   const result = useMembersQuery(query);
   const rows = result.data || [];
+  if (!isStaff) {
+    const publicRows = rows.filter(
+      (member): member is MemberSummary => !("member_id" in member),
+    );
+    return (
+      <PublicMembersDirectory
+        members={publicRows}
+        search={search}
+        onSearchChange={setSearch}
+        loading={result.isLoading}
+        error={result.isError}
+        onRetry={() => void result.refetch()}
+      />
+    );
+  }
+  const staffRows = rows.filter((member): member is Member => "member_id" in member);
   return (
     <div className="member-directory-page">
       <div className="member-view-toolbar">
@@ -225,7 +243,7 @@ function MembersPage() {
       </div>
       {view === "directory" ? (
         <MembersShowcase
-          members={rows}
+          members={staffRows}
           search={search}
           onSearchChange={setSearch}
           loading={result.isLoading}
@@ -237,7 +255,7 @@ function MembersPage() {
           label="Member directory"
           value={search}
           onChange={setSearch}
-          rows={rows}
+          rows={staffRows}
           loading={result.isLoading}
           error={result.isError}
           onRetry={() => void result.refetch()}

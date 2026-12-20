@@ -1,22 +1,52 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Icon } from "@/components/ui/Icon";
 import { StandaloneHeader } from "@/components/StandaloneHeader";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { errorMessage } from "@/services";
+import { env } from "@/config/env";
+
+interface GoogleCredentialResponse {
+  credential: string;
+}
+
+interface GooglePromptNotification {
+  isDismissedMoment?: () => boolean;
+}
+
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        id: {
+          initialize: (config: {
+            client_id: string;
+            callback: (response: GoogleCredentialResponse) => void;
+          }) => void;
+          renderButton: (
+            element: HTMLElement,
+            options: { theme: "outline"; size: "large"; shape: "pill"; width: number },
+          ) => void;
+          prompt: (callback?: (notification: GooglePromptNotification) => void) => void;
+        };
+      };
+    };
+  }
+}
 
 export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
-  const { login, signup } = useAuth();
+  const { login, signup, googleLogin } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const googleButtonRef = useRef<HTMLDivElement>(null);
   const isLogin = mode === "login";
   useDocumentTitle(isLogin ? "Sign in" : "Create account");
 
-  function destination() {
+  const getDestination = useCallback(() => {
     const statePath = (
       location.state as { from?: { pathname?: string; search?: string } } | null
     )?.from;
@@ -27,7 +57,68 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
     return candidate?.startsWith("/") && !candidate.startsWith("//")
       ? candidate
       : "/dashboard";
-  }
+  }, [location]);
+
+  const submitGoogleCredential = useCallback(async (credential: string) => {
+    setBusy(true);
+    setError("");
+    try {
+      await googleLogin(credential);
+      navigate(getDestination(), { replace: true });
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  }, [getDestination, googleLogin, navigate]);
+
+  useEffect(() => {
+    const buttonHost = googleButtonRef.current;
+    if (!isLogin || env.seedEnabled || !env.googleClientId || !buttonHost) return;
+    let cancelled = false;
+
+    const renderGoogleButton = () => {
+      if (cancelled || !window.google || !googleButtonRef.current) return;
+      window.google.accounts.id.initialize({
+        client_id: env.googleClientId,
+        callback: ({ credential }) => void submitGoogleCredential(credential),
+      });
+      window.google.accounts.id.renderButton(googleButtonRef.current, {
+        theme: "outline",
+        size: "large",
+        shape: "pill",
+        width: Math.min(400, Math.max(240, Math.floor(buttonHost.clientWidth))),
+      });
+      window.google.accounts.id.prompt((notification) => {
+        if (!cancelled && notification.isDismissedMoment?.()) {
+          setError("Google sign-in was cancelled. You can try again when ready.");
+        }
+      });
+    };
+
+    let script = document.querySelector<HTMLScriptElement>("script[data-google-identity]");
+    if (!script) {
+      script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.dataset.googleIdentity = "true";
+      script.onerror = () => {
+        script?.remove();
+        if (!cancelled) setError("Google sign-in could not load. Check your connection and try again.");
+      };
+      document.head.appendChild(script);
+    }
+    if (window.google) {
+      queueMicrotask(renderGoogleButton);
+    } else {
+      script.addEventListener("load", renderGoogleButton, { once: true });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLogin, submitGoogleCredential]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,7 +142,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
           password,
         });
       }
-      navigate(destination(), { replace: true });
+      navigate(getDestination(), { replace: true });
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -194,6 +285,32 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
                   className="space-y-4"
                   onSubmit={(event) => void submit(event)}
                 >
+                  {isLogin && !env.seedEnabled ? (
+                    <div className="space-y-3" aria-busy={busy}>
+                      {env.googleClientId ? (
+                        <div
+                          ref={googleButtonRef}
+                          className={`flex min-h-11 justify-center ${busy ? "pointer-events-none opacity-60" : ""}`}
+                          role="group"
+                          aria-label="Continue with Google"
+                        />
+                      ) : (
+                        <p className="rounded-lg bg-surface-container-low px-4 py-3 font-body-md text-body-md text-on-surface-variant">
+                          Google sign-in will appear after the client ID is configured.
+                        </p>
+                      )}
+                      {busy ? (
+                        <p role="status" aria-live="polite" className="text-center font-body-md text-body-md text-on-surface-variant">
+                          Signing you in…
+                        </p>
+                      ) : null}
+                      <div className="flex items-center gap-3 text-center font-label-sm text-label-sm text-on-surface-variant" aria-hidden="true">
+                        <span className="h-px flex-1 bg-outline-variant/50" />
+                        <span>or sign in with your account</span>
+                        <span className="h-px flex-1 bg-outline-variant/50" />
+                      </div>
+                    </div>
+                  ) : null}
                   {!isLogin ? (
                     <>
                       <label className="block space-y-1.5">
@@ -227,6 +344,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
                             className={inputClass}
                             name="email"
                             type="email"
+                            spellCheck={false}
                             placeholder="you@domain.com"
                             autoComplete="email"
                             required
@@ -247,6 +365,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
                       <input
                         className={inputClass}
                         name="username"
+                        spellCheck={false}
                         placeholder="Enter your username"
                         autoComplete="username"
                         minLength={isLogin ? undefined : 3}
@@ -322,7 +441,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
                     <Icon name="arrow_forward" className="text-base" />
                   </button>
                 </form>
-                {isLogin ? (
+                {isLogin && env.seedEnabled ? (
                   <p className="border-t border-outline-variant/30 pt-4 text-center font-body-md text-body-md text-on-surface-variant">
                     Demo access: <strong>staff</strong> /{" "}
                     <strong>member</strong> · password{" "}

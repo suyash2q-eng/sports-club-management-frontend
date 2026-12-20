@@ -9,7 +9,7 @@ import type {
   DashboardData,
   Equipment,
   Facility,
-  Member,
+  MemberRecord,
   MemberMembership,
   Membership,
   Payment,
@@ -51,6 +51,8 @@ export type PaymentAction = "approve" | "reject";
 export interface DataService {
   login(input: LoginInput): Promise<AuthUser>;
   signup(input: SignupInput): Promise<AuthUser>;
+  googleLogin(idToken: string): Promise<AuthUser>;
+  restoreSession(): Promise<AuthUser | null>;
   logout(): Promise<void>;
 
   getDashboard(user: AuthUser): Promise<DashboardData>;
@@ -58,7 +60,7 @@ export interface DataService {
   listSports(q?: string): Promise<Sport[]>;
   listCoaches(q?: string): Promise<Coach[]>;
   listStaff(q?: string): Promise<Staff[]>;
-  listMembers(q?: string, user?: AuthUser): Promise<Member[]>;
+  listMembers(q?: string, user?: AuthUser): Promise<MemberRecord[]>;
   listMemberships(q?: string, user?: AuthUser): Promise<Membership[]>;
   listMemberMemberships(
     q?: string,

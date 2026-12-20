@@ -1649,7 +1649,11 @@ function AttendancePage() {
         date={createAt?.date || week.today}
         sessionId={createAt?.sessionId || 0}
         sessions={sessions}
-        members={membersQuery.data || []}
+        members={(membersQuery.data || []).flatMap((member) =>
+          "member_id" in member
+            ? [{ member_id: member.member_id, name: member.name }]
+            : [],
+        )}
         onClose={() => {
           setEditing(null);
           setCreateAt(null);

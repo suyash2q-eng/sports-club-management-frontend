@@ -128,3 +128,18 @@
 @media (prefers-reduced-motion: reduce) {
   .member-roster-card, .member-profile-hero { animation: none; transition: none; }
 }
+
+.public-member-directory { display: grid; gap: 10px; min-width: 0; }
+.public-member-tools { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line); background: var(--card); }
+.public-member-tools .app-search { min-width: 0; min-height: 42px; border-radius: 4px; box-shadow: none; }
+.public-member-tools > span { color: var(--muted); font-size: .65rem; font-variant-numeric: tabular-nums; }
+.public-member-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 0; padding: 0; border: 1px solid var(--line); background: var(--card); list-style: none; }
+.public-member-row { display: grid; min-width: 0; gap: 5px; padding: 13px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.public-member-row:nth-child(2n) { border-right: 0; }
+.public-member-row strong { overflow-wrap: anywhere; color: var(--ink); font-size: .9rem; }
+.public-member-row > span { color: var(--muted); font-size: .72rem; }
+@media (max-width: 700px) {
+  .public-member-tools { grid-template-columns: minmax(0,1fr); }
+  .public-member-list { grid-template-columns: minmax(0,1fr); }
+  .public-member-row, .public-member-row:nth-child(2n) { border-right: 0; }
+}

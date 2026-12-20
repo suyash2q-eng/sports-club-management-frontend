@@ -1,6 +1,7 @@
 -- Demo catalogue data for the Matchday Sports Club API (MySQL).
 -- Safe to re-run: each row is inserted only if its natural key is absent.
--- This adds catalogue records only; it does not add members, payments, or registrations.
+-- Adds catalog records, demo members, and the sessions/enrollments needed to link
+-- some members to sports. Does not add payments or tournament registrations.
 
 START TRANSACTION;
 
@@ -161,6 +162,199 @@ INSERT INTO tournament (tournament_name, sport_id, venue, start_date, end_date, 
 SELECT 'Aqua Sprint Meet', s.sport_id, 'Olympic Pool', DATE_SUB(@monday, INTERVAL 20 DAY), DATE_SUB(@monday, INTERVAL 19 DAY), 8.00 FROM sport s
 WHERE s.sport_name = 'Swimming' AND NOT EXISTS (SELECT 1 FROM tournament WHERE tournament_name = 'Aqua Sprint Meet' AND sport_id = s.sport_id);
 
+-- Fictional demo members copied from frontend/src/mocks/seed.ts.
+-- Member records keep their full fields for staff/admin views; the public API
+-- must expose only the approved name and enrolled-sport summary.
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Aarav Mehta', 27, 'Male', '9876500001', 'member@matchday.club', '14 Marine Drive, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'member@matchday.club' OR phone = '9876500001');
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Diya Sharma', 24, 'Female', '9876500002', 'diya.sharma@example.com', '22 Bandra West, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'diya.sharma@example.com' OR phone = '9876500002');
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Kabir Singh', 31, 'Male', '9876500003', 'kabir.singh@example.com', '8 Andheri East, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'kabir.singh@example.com' OR phone = '9876500003');
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Ananya Rao', 22, 'Female', '9876500004', 'ananya.rao@example.com', '17 Powai, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'ananya.rao@example.com' OR phone = '9876500004');
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Rohan Gupta', 29, 'Male', '9876500005', 'rohan.gupta@example.com', '5 Dadar West, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'rohan.gupta@example.com' OR phone = '9876500005');
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Ishaan Verma', 19, 'Male', '9876500006', 'ishaan.verma@example.com', '31 Juhu, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'ishaan.verma@example.com' OR phone = '9876500006');
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Meera Joshi', 26, 'Female', '9876500007', 'meera.joshi@example.com', '9 Lower Parel, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'meera.joshi@example.com' OR phone = '9876500007');
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Aditya Nair', 35, 'Male', '9876500008', 'aditya.nair@example.com', '12 Colaba, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'aditya.nair@example.com' OR phone = '9876500008');
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Saanvi Patel', 21, 'Female', '9876500009', 'saanvi.patel@example.com', '27 Worli, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'saanvi.patel@example.com' OR phone = '9876500009');
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Vivaan Shah', 17, 'Male', '9876500010', 'vivaan.shah@example.com', '3 Santacruz, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'vivaan.shah@example.com' OR phone = '9876500010');
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Zara Khan', 28, 'Female', '9876500011', 'zara.khan@example.com', '19 Malad West, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'zara.khan@example.com' OR phone = '9876500011');
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Reyansh Bose', 33, 'Male', '9876500012', 'reyansh.bose@example.com', '6 Chembur, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'reyansh.bose@example.com' OR phone = '9876500012');
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Aisha Menon', 24, 'Female', '9876500013', 'aisha.menon@example.com', '11 Khar, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'aisha.menon@example.com' OR phone = '9876500013');
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Dev Malhotra', 30, 'Male', '9876500014', 'dev.malhotra@example.com', '25 Thane West, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'dev.malhotra@example.com' OR phone = '9876500014');
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Kiara Desai', 20, 'Female', '9876500015', 'kiara.desai@example.com', '2 Vile Parle, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'kiara.desai@example.com' OR phone = '9876500015');
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Arnav Kulkarni', 27, 'Male', '9876500016', 'arnav.kulkarni@example.com', '18 Goregaon, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'arnav.kulkarni@example.com' OR phone = '9876500016');
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Nisha Iyer', 38, 'Female', '9876500017', 'nisha.iyer@example.com', '4 Matunga, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'nisha.iyer@example.com' OR phone = '9876500017');
+INSERT INTO member (name, age, gender, phone, email, address)
+SELECT 'Arjun Reddy', 25, 'Male', '9876500018', 'arjun.reddy@example.com', '29 BKC, Mumbai'
+WHERE NOT EXISTS (SELECT 1 FROM member WHERE email = 'arjun.reddy@example.com' OR phone = '9876500018');
+
+-- Insert the ten training sessions referenced by the mock enrollment data.
+-- The dates follow the current week, matching the mock seed's Monday-based dates.
+INSERT INTO training_session (sport_id, coach_id, facility_id, session_date, session_time, duration)
+SELECT s.sport_id, c.coach_id, f.facility_id, DATE_ADD(@monday, INTERVAL 0 DAY), '06:00:00', 90
+FROM sport s JOIN coach c ON c.phone = '9000000001'
+JOIN facility f ON f.facility_name = 'North Pitch' AND f.sport_id = s.sport_id
+WHERE s.sport_name = 'Football'
+AND NOT EXISTS (SELECT 1 FROM training_session x WHERE x.sport_id = s.sport_id AND x.coach_id = c.coach_id AND x.facility_id = f.facility_id AND x.session_date = DATE_ADD(@monday, INTERVAL 0 DAY) AND x.session_time = '06:00:00' AND x.duration = 90);
+INSERT INTO training_session (sport_id, coach_id, facility_id, session_date, session_time, duration)
+SELECT s.sport_id, c.coach_id, f.facility_id, DATE_ADD(@monday, INTERVAL 0 DAY), '07:30:00', 45
+FROM sport s JOIN coach c ON c.phone = '9000000010'
+JOIN facility f ON f.facility_name = 'Olympic Pool' AND f.sport_id = s.sport_id
+WHERE s.sport_name = 'Swimming'
+AND NOT EXISTS (SELECT 1 FROM training_session x WHERE x.sport_id = s.sport_id AND x.coach_id = c.coach_id AND x.facility_id = f.facility_id AND x.session_date = DATE_ADD(@monday, INTERVAL 0 DAY) AND x.session_time = '07:30:00' AND x.duration = 45);
+INSERT INTO training_session (sport_id, coach_id, facility_id, session_date, session_time, duration)
+SELECT s.sport_id, c.coach_id, f.facility_id, DATE_ADD(@monday, INTERVAL 1 DAY), '06:30:00', 60
+FROM sport s JOIN coach c ON c.phone = '9000000004'
+JOIN facility f ON f.facility_name = 'Blue Track' AND f.sport_id = s.sport_id
+WHERE s.sport_name = 'Athletics'
+AND NOT EXISTS (SELECT 1 FROM training_session x WHERE x.sport_id = s.sport_id AND x.coach_id = c.coach_id AND x.facility_id = f.facility_id AND x.session_date = DATE_ADD(@monday, INTERVAL 1 DAY) AND x.session_time = '06:30:00' AND x.duration = 60);
+INSERT INTO training_session (sport_id, coach_id, facility_id, session_date, session_time, duration)
+SELECT s.sport_id, c.coach_id, f.facility_id, DATE_ADD(@monday, INTERVAL 1 DAY), '08:00:00', 60
+FROM sport s JOIN coach c ON c.phone = '9000000009'
+JOIN facility f ON f.facility_name = 'Centre Court' AND f.sport_id = s.sport_id
+WHERE s.sport_name = 'Tennis'
+AND NOT EXISTS (SELECT 1 FROM training_session x WHERE x.sport_id = s.sport_id AND x.coach_id = c.coach_id AND x.facility_id = f.facility_id AND x.session_date = DATE_ADD(@monday, INTERVAL 1 DAY) AND x.session_time = '08:00:00' AND x.duration = 60);
+INSERT INTO training_session (sport_id, coach_id, facility_id, session_date, session_time, duration)
+SELECT s.sport_id, c.coach_id, f.facility_id, DATE_ADD(@monday, INTERVAL 2 DAY), '06:00:00', 90
+FROM sport s JOIN coach c ON c.phone = '9000000005'
+JOIN facility f ON f.facility_name = 'Criterium Loop' AND f.sport_id = s.sport_id
+WHERE s.sport_name = 'Cycling'
+AND NOT EXISTS (SELECT 1 FROM training_session x WHERE x.sport_id = s.sport_id AND x.coach_id = c.coach_id AND x.facility_id = f.facility_id AND x.session_date = DATE_ADD(@monday, INTERVAL 2 DAY) AND x.session_time = '06:00:00' AND x.duration = 90);
+INSERT INTO training_session (sport_id, coach_id, facility_id, session_date, session_time, duration)
+SELECT s.sport_id, c.coach_id, f.facility_id, DATE_ADD(@monday, INTERVAL 3 DAY), '06:30:00', 45
+FROM sport s JOIN coach c ON c.phone = '9000000011'
+JOIN facility f ON f.facility_name = 'Badminton Hall' AND f.sport_id = s.sport_id
+WHERE s.sport_name = 'Badminton'
+AND NOT EXISTS (SELECT 1 FROM training_session x WHERE x.sport_id = s.sport_id AND x.coach_id = c.coach_id AND x.facility_id = f.facility_id AND x.session_date = DATE_ADD(@monday, INTERVAL 3 DAY) AND x.session_time = '06:30:00' AND x.duration = 45);
+INSERT INTO training_session (sport_id, coach_id, facility_id, session_date, session_time, duration)
+SELECT s.sport_id, c.coach_id, f.facility_id, DATE_ADD(@monday, INTERVAL 3 DAY), '17:00:00', 120
+FROM sport s JOIN coach c ON c.phone = '9000000012'
+JOIN facility f ON f.facility_name = 'Cricket Nets' AND f.sport_id = s.sport_id
+WHERE s.sport_name = 'Cricket'
+AND NOT EXISTS (SELECT 1 FROM training_session x WHERE x.sport_id = s.sport_id AND x.coach_id = c.coach_id AND x.facility_id = f.facility_id AND x.session_date = DATE_ADD(@monday, INTERVAL 3 DAY) AND x.session_time = '17:00:00' AND x.duration = 120);
+INSERT INTO training_session (sport_id, coach_id, facility_id, session_date, session_time, duration)
+SELECT s.sport_id, c.coach_id, f.facility_id, DATE_ADD(@monday, INTERVAL 5 DAY), '09:30:00', 60
+FROM sport s JOIN coach c ON c.phone = '9000000002'
+JOIN facility f ON f.facility_name = 'Archery Range' AND f.sport_id = s.sport_id
+WHERE s.sport_name = 'Archery'
+AND NOT EXISTS (SELECT 1 FROM training_session x WHERE x.sport_id = s.sport_id AND x.coach_id = c.coach_id AND x.facility_id = f.facility_id AND x.session_date = DATE_ADD(@monday, INTERVAL 5 DAY) AND x.session_time = '09:30:00' AND x.duration = 60);
+INSERT INTO training_session (sport_id, coach_id, facility_id, session_date, session_time, duration)
+SELECT s.sport_id, c.coach_id, f.facility_id, DATE_ADD(@monday, INTERVAL 6 DAY), '10:30:00', 45
+FROM sport s JOIN coach c ON c.phone = '9000000010'
+JOIN facility f ON f.facility_name = 'Olympic Pool' AND f.sport_id = s.sport_id
+WHERE s.sport_name = 'Swimming'
+AND NOT EXISTS (SELECT 1 FROM training_session x WHERE x.sport_id = s.sport_id AND x.coach_id = c.coach_id AND x.facility_id = f.facility_id AND x.session_date = DATE_ADD(@monday, INTERVAL 6 DAY) AND x.session_time = '10:30:00' AND x.duration = 45);
+INSERT INTO training_session (sport_id, coach_id, facility_id, session_date, session_time, duration)
+SELECT s.sport_id, c.coach_id, f.facility_id, DATE_ADD(@monday, INTERVAL 7 DAY), '17:30:00', 60
+FROM sport s JOIN coach c ON c.phone = '9000000003'
+JOIN facility f ON f.facility_name = 'Net Hall' AND f.sport_id = s.sport_id
+WHERE s.sport_name = 'Volleyball'
+AND NOT EXISTS (SELECT 1 FROM training_session x WHERE x.sport_id = s.sport_id AND x.coach_id = c.coach_id AND x.facility_id = f.facility_id AND x.session_date = DATE_ADD(@monday, INTERVAL 7 DAY) AND x.session_time = '17:30:00' AND x.duration = 60);
+
+-- Attach each seeded enrollment by stable member email and session natural key.
+INSERT INTO session_enrollment (member_id, session_id, enrollment_date, status, fee, payment_status)
+SELECT m.member_id, ts.session_id, DATE_ADD(@monday, INTERVAL -3 DAY), 'confirmed', 120.00, 'paid'
+FROM member m JOIN sport s ON s.sport_name = 'Football'
+JOIN coach c ON c.phone = '9000000001'
+JOIN facility f ON f.facility_name = 'North Pitch' AND f.sport_id = s.sport_id
+JOIN training_session ts ON ts.sport_id = s.sport_id AND ts.coach_id = c.coach_id AND ts.facility_id = f.facility_id AND ts.session_date = DATE_ADD(@monday, INTERVAL 0 DAY) AND ts.session_time = '06:00:00' AND ts.duration = 90
+WHERE m.email = 'member@matchday.club' AND m.phone = '9876500001' AND NOT EXISTS (SELECT 1 FROM session_enrollment e WHERE e.member_id = m.member_id AND e.session_id = ts.session_id);
+INSERT INTO session_enrollment (member_id, session_id, enrollment_date, status, fee, payment_status)
+SELECT m.member_id, ts.session_id, DATE_ADD(@monday, INTERVAL -2 DAY), 'confirmed', 50.00, 'paid'
+FROM member m JOIN sport s ON s.sport_name = 'Swimming'
+JOIN coach c ON c.phone = '9000000010'
+JOIN facility f ON f.facility_name = 'Olympic Pool' AND f.sport_id = s.sport_id
+JOIN training_session ts ON ts.sport_id = s.sport_id AND ts.coach_id = c.coach_id AND ts.facility_id = f.facility_id AND ts.session_date = DATE_ADD(@monday, INTERVAL 0 DAY) AND ts.session_time = '07:30:00' AND ts.duration = 45
+WHERE m.email = 'diya.sharma@example.com' AND m.phone = '9876500002' AND NOT EXISTS (SELECT 1 FROM session_enrollment e WHERE e.member_id = m.member_id AND e.session_id = ts.session_id);
+INSERT INTO session_enrollment (member_id, session_id, enrollment_date, status, fee, payment_status)
+SELECT m.member_id, ts.session_id, DATE_ADD(@monday, INTERVAL -1 DAY), 'confirmed', 40.00, 'paid'
+FROM member m JOIN sport s ON s.sport_name = 'Athletics'
+JOIN coach c ON c.phone = '9000000004'
+JOIN facility f ON f.facility_name = 'Blue Track' AND f.sport_id = s.sport_id
+JOIN training_session ts ON ts.sport_id = s.sport_id AND ts.coach_id = c.coach_id AND ts.facility_id = f.facility_id AND ts.session_date = DATE_ADD(@monday, INTERVAL 1 DAY) AND ts.session_time = '06:30:00' AND ts.duration = 60
+WHERE m.email = 'kabir.singh@example.com' AND m.phone = '9876500003' AND NOT EXISTS (SELECT 1 FROM session_enrollment e WHERE e.member_id = m.member_id AND e.session_id = ts.session_id);
+INSERT INTO session_enrollment (member_id, session_id, enrollment_date, status, fee, payment_status)
+SELECT m.member_id, ts.session_id, DATE_ADD(@monday, INTERVAL 0 DAY), 'reserved', 60.00, 'pending'
+FROM member m JOIN sport s ON s.sport_name = 'Tennis'
+JOIN coach c ON c.phone = '9000000009'
+JOIN facility f ON f.facility_name = 'Centre Court' AND f.sport_id = s.sport_id
+JOIN training_session ts ON ts.sport_id = s.sport_id AND ts.coach_id = c.coach_id AND ts.facility_id = f.facility_id AND ts.session_date = DATE_ADD(@monday, INTERVAL 1 DAY) AND ts.session_time = '08:00:00' AND ts.duration = 60
+WHERE m.email = 'ananya.rao@example.com' AND m.phone = '9876500004' AND NOT EXISTS (SELECT 1 FROM session_enrollment e WHERE e.member_id = m.member_id AND e.session_id = ts.session_id);
+INSERT INTO session_enrollment (member_id, session_id, enrollment_date, status, fee, payment_status)
+SELECT m.member_id, ts.session_id, DATE_ADD(@monday, INTERVAL 1 DAY), 'confirmed', 45.00, 'paid'
+FROM member m JOIN sport s ON s.sport_name = 'Cycling'
+JOIN coach c ON c.phone = '9000000005'
+JOIN facility f ON f.facility_name = 'Criterium Loop' AND f.sport_id = s.sport_id
+JOIN training_session ts ON ts.sport_id = s.sport_id AND ts.coach_id = c.coach_id AND ts.facility_id = f.facility_id AND ts.session_date = DATE_ADD(@monday, INTERVAL 2 DAY) AND ts.session_time = '06:00:00' AND ts.duration = 90
+WHERE m.email = 'rohan.gupta@example.com' AND m.phone = '9876500005' AND NOT EXISTS (SELECT 1 FROM session_enrollment e WHERE e.member_id = m.member_id AND e.session_id = ts.session_id);
+INSERT INTO session_enrollment (member_id, session_id, enrollment_date, status, fee, payment_status)
+SELECT m.member_id, ts.session_id, DATE_ADD(@monday, INTERVAL 2 DAY), 'confirmed', 45.00, 'paid'
+FROM member m JOIN sport s ON s.sport_name = 'Badminton'
+JOIN coach c ON c.phone = '9000000011'
+JOIN facility f ON f.facility_name = 'Badminton Hall' AND f.sport_id = s.sport_id
+JOIN training_session ts ON ts.sport_id = s.sport_id AND ts.coach_id = c.coach_id AND ts.facility_id = f.facility_id AND ts.session_date = DATE_ADD(@monday, INTERVAL 3 DAY) AND ts.session_time = '06:30:00' AND ts.duration = 45
+WHERE m.email = 'ishaan.verma@example.com' AND m.phone = '9876500006' AND NOT EXISTS (SELECT 1 FROM session_enrollment e WHERE e.member_id = m.member_id AND e.session_id = ts.session_id);
+INSERT INTO session_enrollment (member_id, session_id, enrollment_date, status, fee, payment_status)
+SELECT m.member_id, ts.session_id, DATE_ADD(@monday, INTERVAL 3 DAY), 'reserved', 100.00, 'pending'
+FROM member m JOIN sport s ON s.sport_name = 'Cricket'
+JOIN coach c ON c.phone = '9000000012'
+JOIN facility f ON f.facility_name = 'Cricket Nets' AND f.sport_id = s.sport_id
+JOIN training_session ts ON ts.sport_id = s.sport_id AND ts.coach_id = c.coach_id AND ts.facility_id = f.facility_id AND ts.session_date = DATE_ADD(@monday, INTERVAL 3 DAY) AND ts.session_time = '17:00:00' AND ts.duration = 120
+WHERE m.email = 'meera.joshi@example.com' AND m.phone = '9876500007' AND NOT EXISTS (SELECT 1 FROM session_enrollment e WHERE e.member_id = m.member_id AND e.session_id = ts.session_id);
+INSERT INTO session_enrollment (member_id, session_id, enrollment_date, status, fee, payment_status)
+SELECT m.member_id, ts.session_id, DATE_ADD(@monday, INTERVAL 4 DAY), 'confirmed', 70.00, 'paid'
+FROM member m JOIN sport s ON s.sport_name = 'Archery'
+JOIN coach c ON c.phone = '9000000002'
+JOIN facility f ON f.facility_name = 'Archery Range' AND f.sport_id = s.sport_id
+JOIN training_session ts ON ts.sport_id = s.sport_id AND ts.coach_id = c.coach_id AND ts.facility_id = f.facility_id AND ts.session_date = DATE_ADD(@monday, INTERVAL 5 DAY) AND ts.session_time = '09:30:00' AND ts.duration = 60
+WHERE m.email = 'aditya.nair@example.com' AND m.phone = '9876500008' AND NOT EXISTS (SELECT 1 FROM session_enrollment e WHERE e.member_id = m.member_id AND e.session_id = ts.session_id);
+INSERT INTO session_enrollment (member_id, session_id, enrollment_date, status, fee, payment_status)
+SELECT m.member_id, ts.session_id, DATE_ADD(@monday, INTERVAL 5 DAY), 'confirmed', 50.00, 'paid'
+FROM member m JOIN sport s ON s.sport_name = 'Swimming'
+JOIN coach c ON c.phone = '9000000010'
+JOIN facility f ON f.facility_name = 'Olympic Pool' AND f.sport_id = s.sport_id
+JOIN training_session ts ON ts.sport_id = s.sport_id AND ts.coach_id = c.coach_id AND ts.facility_id = f.facility_id AND ts.session_date = DATE_ADD(@monday, INTERVAL 6 DAY) AND ts.session_time = '10:30:00' AND ts.duration = 45
+WHERE m.email = 'saanvi.patel@example.com' AND m.phone = '9876500009' AND NOT EXISTS (SELECT 1 FROM session_enrollment e WHERE e.member_id = m.member_id AND e.session_id = ts.session_id);
+INSERT INTO session_enrollment (member_id, session_id, enrollment_date, status, fee, payment_status)
+SELECT m.member_id, ts.session_id, DATE_ADD(@monday, INTERVAL 6 DAY), 'reserved', 75.00, 'pending'
+FROM member m JOIN sport s ON s.sport_name = 'Volleyball'
+JOIN coach c ON c.phone = '9000000003'
+JOIN facility f ON f.facility_name = 'Net Hall' AND f.sport_id = s.sport_id
+JOIN training_session ts ON ts.sport_id = s.sport_id AND ts.coach_id = c.coach_id AND ts.facility_id = f.facility_id AND ts.session_date = DATE_ADD(@monday, INTERVAL 7 DAY) AND ts.session_time = '17:30:00' AND ts.duration = 60
+WHERE m.email = 'vivaan.shah@example.com' AND m.phone = '9876500010' AND NOT EXISTS (SELECT 1 FROM session_enrollment e WHERE e.member_id = m.member_id AND e.session_id = ts.session_id);
+
 COMMIT;
 
 -- Verify imported catalogue totals.
@@ -168,4 +362,7 @@ SELECT 'sports' AS record_type, COUNT(*) AS total FROM sport
 UNION ALL SELECT 'coaches', COUNT(*) FROM coach
 UNION ALL SELECT 'facilities', COUNT(*) FROM facility
 UNION ALL SELECT 'equipment', COUNT(*) FROM equipment
-UNION ALL SELECT 'tournaments', COUNT(*) FROM tournament;
+UNION ALL SELECT 'tournaments', COUNT(*) FROM tournament
+UNION ALL SELECT 'members', COUNT(*) FROM member
+UNION ALL SELECT 'training_sessions', COUNT(*) FROM training_session
+UNION ALL SELECT 'session_enrollments', COUNT(*) FROM session_enrollment;

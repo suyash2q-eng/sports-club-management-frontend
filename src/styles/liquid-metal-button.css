@@ -1,0 +1,138 @@
+.lmb-shell {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+  flex: 0 0 auto;
+  perspective: 1000px;
+  perspective-origin: 50% 50%;
+}
+
+.lmb-stage {
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+.lmb-layer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.lmb-label-layer {
+  z-index: 30;
+  transform: translateZ(20px);
+  transition: transform 220ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.lmb-label,
+.lmb-icon {
+  color: #f4f7f4;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / .65));
+}
+
+.lmb-label {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.lmb-surface-layer {
+  z-index: 20;
+  transform: translateZ(10px);
+  transition: transform 160ms ease;
+}
+
+.lmb-surface {
+  margin: 2px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #202720 0%, #050705 100%);
+  transition: box-shadow 160ms ease;
+}
+
+.lmb-surface.is-pressed {
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / .55), inset 0 1px 2px rgb(0 0 0 / .4);
+}
+
+.lmb-shader-layer {
+  z-index: 10;
+  transform: translateZ(0);
+  transition: transform 160ms ease;
+}
+
+.lmb-shader {
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(125deg, #d6ded8 0%, #59645d 18%, #101510 42%, #aebbb1 64%, #303a32 82%, #d8dfd9 100%);
+}
+
+.lmb-shader canvas {
+  position: absolute !important;
+  inset: 0;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: inherit;
+}
+
+.lmb-button {
+  position: absolute;
+  z-index: 40;
+  inset: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  transform: translateZ(25px);
+  transition: transform 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lmb-button.is-pressed,
+.lmb-button:active {
+  transform: translateZ(25px) translateY(1px) scale(.98);
+}
+
+.lmb-button:focus-visible {
+  outline: 3px solid rgb(var(--sc-cinema-accent));
+  outline-offset: 4px;
+}
+
+.lmb-button:disabled {
+  cursor: default;
+}
+
+.lmb-shell.is-disabled {
+  opacity: .76;
+}
+
+.lmb-ripple {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 255 255 / .48) 0%, rgb(255 255 255 / 0) 72%);
+  pointer-events: none;
+  animation: lmb-ripple 600ms ease-out forwards;
+}
+
+@keyframes lmb-ripple {
+  from { transform: translate(-50%, -50%) scale(0); opacity: .6; }
+  to { transform: translate(-50%, -50%) scale(4); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lmb-shell *,
+  .lmb-shell *::before,
+  .lmb-shell *::after {
+    animation: none !important;
+    transition-duration: 0s !important;
+  }
+}

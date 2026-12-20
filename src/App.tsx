@@ -24,8 +24,9 @@ const SchedulePages = lazy(() => import("@/pages/SchedulePages"));
 const AccessDeniedPage = lazy(() => import("@/pages/AccessDeniedPage"));
 
 function RequireAuth() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isReady } = useAuth();
   const location = useLocation();
+  if (!isReady) return <p role="status" className="p-6">Checking your session…</p>;
   if (!isAuthenticated)
     return <Navigate to="/login" replace state={{ from: location }} />;
   return <Outlet />;
@@ -37,8 +38,9 @@ function RequireStaff() {
 }
 
 function AuthOnly({ mode }: { mode: "login" | "signup" }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isReady } = useAuth();
   const location = useLocation();
+  if (!isReady) return <p role="status" className="p-6">Checking your session…</p>;
   if (isAuthenticated)
     return (
       <Navigate
@@ -141,6 +143,10 @@ export default function App() {
           <Route element={<AppShell />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route
+              path="/members"
+              element={<DirectoryPages page="members" />}
+            />
+            <Route
               path="/coaches"
               element={<DirectoryPages page="coaches" />}
             />
@@ -149,10 +155,6 @@ export default function App() {
             <Route
               path="/facilities"
               element={<DirectoryPages page="facilities" />}
-            />
-            <Route
-              path="/equipment"
-              element={<DirectoryPages page="equipment" />}
             />
             <Route
               path="/tournaments"
@@ -173,8 +175,8 @@ export default function App() {
             <Route path="/access-denied" element={<AccessDeniedPage />} />
             <Route element={<RequireStaff />}>
               <Route
-                path="/members"
-                element={<DirectoryPages page="members" />}
+                path="/equipment"
+                element={<DirectoryPages page="equipment" />}
               />
               <Route
                 path="/memberships"

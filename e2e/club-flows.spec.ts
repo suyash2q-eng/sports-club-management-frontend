@@ -15,9 +15,13 @@ test("member access is separated from staff-only directories", async ({
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Members", exact: true }),
-  ).toHaveCount(0);
+  ).toHaveCount(1);
+  await page.goto("/members");
+  await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
+  await expect(page.locator(".public-member-directory")).toBeVisible();
+  await expect(page.locator(".public-member-row").first()).not.toContainText("@");
 
-  for (const restrictedPath of ["/members", "/memberships", "/payments"]) {
+  for (const restrictedPath of ["/memberships", "/payments"]) {
     await page.goto(restrictedPath);
     await expect(page).toHaveURL(/\/access-denied$/);
     await expect(
@@ -235,10 +239,14 @@ test("mobile settings menu fits the viewport and dismisses on Escape", async ({
 test("homepage opens on the cinematic club hero and preserves the main sections", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
 
   await expect(page.getByRole("heading", { name: /EVERY REP IS EARNED/ })).toBeVisible();
-  await expect(page.getByTestId("homepage-hero-video")).toBeVisible();
+  const heroVideo = page.getByTestId("homepage-hero-video");
+  await expect(heroVideo).toBeVisible();
+  await expect(heroVideo).toHaveCSS("transform", "none");
+  await expect(heroVideo).toHaveCSS("clip-path", "none");
   await expect(page.locator(".cinema-opening").getByRole("link", { name: "Explore memberships" })).toBeVisible();
   await expect(page.locator(".cinema-opening").getByRole("link", { name: "Open club portal" })).toBeVisible();
   await expect(page.locator(".cinema-numbers")).toHaveCSS("opacity", "0");
@@ -249,6 +257,72 @@ test("homepage opens on the cinematic club hero and preserves the main sections"
   await expect(
     page.getByRole("contentinfo").getByRole("link", { name: "Admin", exact: true }),
   ).toHaveCount(0);
+});
+
+test("homepage liquid-metal control stays visible and toggles hero motion", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+
+  const motionButton = page.getByRole("button", { name: "Pause background motion" });
+  await expect(motionButton).toBeVisible();
+  const bounds = await motionButton.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.y).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(1280);
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(720);
+  await expect(motionButton).toHaveAttribute("aria-pressed", "false");
+
+  await motionButton.click();
+  const playButton = page.getByRole("button", { name: "Enable background motion" });
+  await expect(playButton).toHaveAttribute("aria-pressed", "true");
+  await playButton.click();
+  const pauseButton = page.getByRole("button", { name: "Pause background motion" });
+  await expect(pauseButton).toHaveAttribute("aria-pressed", "false");
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  const smallBounds = await pauseButton.boundingBox();
+  expect(smallBounds).not.toBeNull();
+  expect(smallBounds!.x).toBeGreaterThanOrEqual(0);
+  expect(smallBounds!.x + smallBounds!.width).toBeLessThanOrEqual(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await expect(page.locator(".cinema-scroll-hint")).toBeHidden();
+});
+
+test("homepage media stays full-bleed while respecting motion controls", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const video = page.getByTestId("homepage-hero-video");
+  const scrollAtProgress = (progress: number) =>
+    page.evaluate((ratio) => {
+      const section = document.querySelector<HTMLElement>(".cinema-chapter")!;
+      const top = section.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({
+        top: top + (section.offsetHeight - window.innerHeight) * ratio,
+        behavior: "instant",
+      });
+    }, progress);
+
+  await expect(video).toHaveCSS("transform", "none");
+  await expect(video).toHaveCSS("clip-path", "none");
+  await scrollAtProgress(0.1);
+  await expect(video).toHaveCSS("transform", "none");
+  await expect(video).toHaveCSS("clip-path", "none");
+  await scrollAtProgress(0.3);
+  await expect(video).toHaveCSS("transform", "none");
+  await expect(video).toHaveCSS("clip-path", "none");
+
+  await scrollAtProgress(0);
+  await page.getByRole("button", { name: "Pause background motion" }).click();
+  await expect(video).toHaveCSS("transform", "none");
+  await expect(video).toHaveCSS("clip-path", "none");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(video).toHaveCSS("transform", "none");
+  await expect(video).toHaveCSS("clip-path", "none");
+  await expect(page.getByRole("button", { name: "Background motion disabled by system preference" })).toBeDisabled();
+  await expect(video).toBeVisible();
 });
 
 test("homepage footer uses a full-width editorial layout and keeps existing links working", async ({ page }) => {
@@ -545,7 +619,9 @@ test("homepage scrubs its pinned video through the story and pauses for reduced 
   expect(await video.evaluate((element) => element.paused)).toBe(true);
   await expect(page.locator(".cinema-marquee-list").first().locator(".cinema-brand-mark")).toHaveCount(8);
   expect(await page.locator(".cinema-marquee-track").evaluate((element) => getComputedStyle(element).animationName)).toBe("none");
-  expect(await page.locator(".cinema-motion-toggle").isDisabled()).toBe(true);
+  expect(
+    await page.getByRole("button", { name: "Background motion disabled by system preference" }).isDisabled(),
+  ).toBe(true);
   await expect(page.locator(".cinema-stat-line strong").nth(2)).toHaveText("2,400+");
 });
 

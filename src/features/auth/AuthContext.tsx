@@ -12,25 +12,46 @@ import type { AuthUser } from "@/types";
 import { dataService } from "@/services";
 import { clearSession, readSession, writeSession } from "@/mocks/db";
 import type { LoginInput, SignupInput } from "@/services/types";
+import { env } from "@/config/env";
 
 interface AuthContextValue {
   user: AuthUser | null;
+  isReady: boolean;
   isAuthenticated: boolean;
   isStaff: boolean;
   login: (input: LoginInput) => Promise<AuthUser>;
   signup: (input: SignupInput) => Promise<AuthUser>;
+  googleLogin: (idToken: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(
-    () => readSession()?.user ?? null,
+  const [user, setUser] = useState<AuthUser | null>(() =>
+    env.seedEnabled ? readSession()?.user ?? null : null,
   );
+  const [isReady, setIsReady] = useState(env.seedEnabled);
   const queryClient = useQueryClient();
 
   useEffect(() => {
+    if (!env.seedEnabled) {
+      let active = true;
+      const onExpired = () => {
+        queryClient.clear();
+        setUser(null);
+      };
+      window.addEventListener("matchday:auth-expired", onExpired);
+      void dataService.restoreSession().then((restoredUser) => {
+        if (!active) return;
+        setUser(restoredUser);
+        setIsReady(true);
+      });
+      return () => {
+        active = false;
+        window.removeEventListener("matchday:auth-expired", onExpired);
+      };
+    }
     const check = () => {
       if (!readSession()) {
         setUser((current) => {
@@ -53,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (input: LoginInput) => {
       const nextUser = await dataService.login(input);
-      writeSession(nextUser);
+      if (env.seedEnabled) writeSession(nextUser);
       queryClient.clear();
       setUser(nextUser);
       return nextUser;
@@ -64,7 +85,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signup = useCallback(
     async (input: SignupInput) => {
       const nextUser = await dataService.signup(input);
-      writeSession(nextUser);
+      if (env.seedEnabled) writeSession(nextUser);
+      queryClient.clear();
+      setUser(nextUser);
+      return nextUser;
+    },
+    [queryClient],
+  );
+
+  const googleLogin = useCallback(
+    async (idToken: string) => {
+      const nextUser = await dataService.googleLogin(idToken);
       queryClient.clear();
       setUser(nextUser);
       return nextUser;
@@ -76,7 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await dataService.logout();
     } finally {
-      clearSession();
+      if (env.seedEnabled) clearSession();
       queryClient.clear();
       setUser(null);
     }
@@ -85,13 +116,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
+      isReady,
       isAuthenticated: Boolean(user),
       isStaff: Boolean(user?.isStaff || user?.isSuperuser),
       login,
       signup,
+      googleLogin,
       logout,
     }),
-    [login, logout, signup, user],
+    [googleLogin, isReady, login, logout, signup, user],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

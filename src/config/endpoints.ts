@@ -2,8 +2,11 @@ export const endpoint = {
   auth: {
     login: "/auth/login/",
     signup: "/auth/signup/",
+    google: "/auth/google/",
     logout: "/auth/logout/",
     me: "/auth/me/",
+    csrf: "/auth/csrf/",
+    refresh: "/auth/token/refresh/",
   },
   dashboard: "/dashboard/",
   members: "/members/",

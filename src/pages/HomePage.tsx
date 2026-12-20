@@ -9,7 +9,9 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { Icon as BootstrapIcon } from "@/components/ui/Icon";
 import { FooterBike } from "@/components/FooterBike";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LiquidMetalButton } from "@/components/ui/liquid-metal-button";
 import { errorMessage } from "@/services";
+import { env } from "@/config/env";
 import { getChapterProgress, getVideoTime } from "./homeScroll";
 import { getTournamentSchedule, getUpcomingTournaments } from "./homeData";
 import { getTournamentPhase } from "./competitionData";
@@ -351,10 +353,12 @@ function AuthCard() {
             {busy ? "Signing in…" : "Sign in to Dashboard"}{" "}
             <Icon>arrow_forward</Icon>
           </button>
-          <p className="text-xs text-on-surface-variant">
-            Demo access: <strong>staff</strong> or <strong>member</strong> ·
-            password <strong>matchday123</strong>
-          </p>
+          {env.seedEnabled ? (
+            <p className="text-xs text-on-surface-variant">
+              Demo access: <strong>staff</strong> or <strong>member</strong> ·
+              password <strong>matchday123</strong>
+            </p>
+          ) : null}
         </form>
       ) : (
         <form className="space-y-4" onSubmit={submitSignup}>
@@ -801,8 +805,6 @@ export default function HomePage() {
           nextSection.style.setProperty("--hero-handoff-y", `${(1 - handoff) * 18}px`);
         }
       }
-      const parallax = prefersReducedMotion || !cinemaMotionEnabled ? 0 : (progress - 0.5) * 12;
-      video.style.setProperty("--cinema-parallax", `${parallax}px`);
       const nextStage = progress < 0.34 ? "opening" : progress < 0.67 ? "numbers" : "club";
       if (nextStage !== stage) {
         stage = nextStage;
@@ -1070,17 +1072,14 @@ export default function HomePage() {
               <p>Sports offered: {clubSports.map(({ sport_name }) => sport_name).join(", ")}.</p>
             </div>
 
-            <button
-              type="button"
+            <LiquidMetalButton
               className="cinema-motion-toggle"
-              onClick={() => setCinemaMotionEnabled((enabled) => !enabled)}
-              aria-pressed={!cinemaMotionEnabled || prefersReducedMotion}
-              aria-label={prefersReducedMotion ? "Background motion disabled by system preference" : cinemaMotionEnabled ? "Pause background motion" : "Enable background motion"}
+              label={prefersReducedMotion ? "Reduced motion" : cinemaMotionEnabled ? "Pause motion" : "Play motion"}
+              ariaLabel={prefersReducedMotion ? "Background motion disabled by system preference" : cinemaMotionEnabled ? "Pause background motion" : "Enable background motion"}
+              ariaPressed={!cinemaMotionEnabled || prefersReducedMotion}
               disabled={prefersReducedMotion}
-            >
-              <span aria-hidden="true">{cinemaMotionEnabled && !prefersReducedMotion ? "Ⅱ" : "▶"}</span>
-              <span>{prefersReducedMotion ? "Reduced motion" : cinemaMotionEnabled ? "Pause motion" : "Play motion"}</span>
-            </button>
+              onClick={() => setCinemaMotionEnabled((enabled) => !enabled)}
+            />
             <span className="cinema-scroll-hint">Scroll to move through the club</span>
             <div className="cinema-progress" aria-hidden="true"><span /></div>
           </div>

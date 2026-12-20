@@ -1,27 +1,104 @@
 import { env } from "@/config/env";
 import { ApiError } from "./errors";
 
+let accessToken: string | null = null;
+let csrfToken: string | null = null;
+let refreshInFlight: Promise<boolean> | null = null;
+
 function readCookie(name: string): string | null {
   const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
   return match ? decodeURIComponent(match[1]) : null;
 }
 
-function authHeaders(): Record<string, string> {
+export function setAccessToken(token: string | null): void {
+  accessToken = token;
+}
+
+export function setCsrfToken(token: string | null): void {
+  csrfToken = token;
+}
+
+export function clearAccessToken(): void {
+  accessToken = null;
+  csrfToken = null;
+}
+
+function isAuthenticationPath(path: string): boolean {
+  return path.startsWith("/auth/");
+}
+
+function authHeaders(method: string): Record<string, string> {
   const headers: Record<string, string> = {};
-  if (env.authMode === "bearer") {
-    const token = localStorage.getItem("matchday-token");
-    if (token) headers.Authorization = `Bearer ${token}`;
-  } else {
-    const csrf = readCookie("csrftoken");
-    if (csrf) headers["X-CSRFToken"] = csrf;
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+    const token = csrfToken || readCookie("csrftoken");
+    if (token) headers["X-CSRFToken"] = token;
   }
   return headers;
+}
+
+async function jsonOrText(response: Response): Promise<unknown> {
+  const raw = await response.text();
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return raw;
+  }
+}
+
+export async function refreshAccessToken(): Promise<boolean> {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    try {
+      if (!csrfToken) {
+        const csrfResponse = await fetch(`${env.apiBaseUrl}/auth/csrf/`, {
+          credentials: "include",
+          headers: { Accept: "application/json" },
+        });
+        if (!csrfResponse.ok) return false;
+        const csrfPayload = (await csrfResponse.json()) as { csrfToken?: string };
+        csrfToken = csrfPayload.csrfToken || readCookie("csrftoken");
+      }
+      if (!csrfToken) return false;
+      const response = await fetch(`${env.apiBaseUrl}/auth/token/refresh/`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrfToken,
+        },
+        body: "{}",
+      });
+      if (response.status === 401 || response.status === 403) {
+        clearAccessToken();
+        window.dispatchEvent(new Event("matchday:auth-expired"));
+        return false;
+      }
+      if (!response.ok) return false;
+      const payload = (await response.json()) as {
+        access?: string;
+        csrfToken?: string;
+      };
+      if (!payload.access) return false;
+      accessToken = payload.access;
+      csrfToken = payload.csrfToken || csrfToken;
+      return true;
+    } catch {
+      return false;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
 }
 
 export interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
   form?: URLSearchParams;
+  retryAuth?: boolean;
 }
 
 export async function request<T>(
@@ -33,7 +110,7 @@ export async function request<T>(
   const timer = window.setTimeout(() => controller.abort(), env.apiTimeout);
   const headers: Record<string, string> = {
     Accept: "application/json",
-    ...authHeaders(),
+    ...authHeaders(method),
   };
 
   let body: BodyInit | undefined;
@@ -45,24 +122,28 @@ export async function request<T>(
     body = JSON.stringify(options.body);
   }
 
-  try {
-    const response = await fetch(`${env.apiBaseUrl}${path}`, {
+  const send = () =>
+    fetch(`${env.apiBaseUrl}${path}`, {
       method,
-      headers,
+      headers: { ...headers, ...authHeaders(method) },
       body,
       credentials: "include",
       signal: controller.signal,
     });
-    if (response.status === 204) return undefined as T;
-    const raw = await response.text();
-    let payload: unknown = null;
-    if (raw) {
-      try {
-        payload = JSON.parse(raw);
-      } catch {
-        payload = raw;
-      }
+
+  try {
+    let response = await send();
+    if (
+      response.status === 401 &&
+      options.retryAuth !== false &&
+      accessToken &&
+      !isAuthenticationPath(path) &&
+      (await refreshAccessToken())
+    ) {
+      response = await send();
     }
+    if (response.status === 204) return undefined as T;
+    const payload = await jsonOrText(response);
     if (!response.ok) {
       const detail =
         payload && typeof payload === "object"

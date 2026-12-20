@@ -56,11 +56,11 @@ export function useStaffQuery(q = "") {
 }
 
 export function useMembersQuery(q = "") {
-  const { user, isStaff } = useAuth();
+  const { user } = useAuth();
   return useQuery({
     queryKey: queryKeys.members(q),
     queryFn: () => dataService.listMembers(q, user ?? undefined),
-    enabled: isStaff,
+    enabled: Boolean(user),
   });
 }
 

@@ -52,6 +52,13 @@ export interface Member {
   address: string;
 }
 
+export interface MemberSummary {
+  name: string;
+  sports: string[];
+}
+
+export type MemberRecord = Member | MemberSummary;
+
 export interface Membership {
   membership_id: number;
   plan_name: string;

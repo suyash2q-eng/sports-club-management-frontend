@@ -10,6 +10,7 @@ import type {
   Equipment,
   Facility,
   Member,
+  MemberRecord,
   MemberMembership,
   Membership,
   Payment,
@@ -146,6 +147,14 @@ export const mockService: DataService = {
     return signupDemo(input);
   },
 
+  async googleLogin() {
+    throw new ApiError("Google sign-in is available in API mode.", 400);
+  },
+
+  async restoreSession() {
+    return null;
+  },
+
   async logout() {
     clearSession();
   },
@@ -258,16 +267,43 @@ export const mockService: DataService = {
       .sort((a, b) => a.name.localeCompare(b.name));
   },
 
-  async listMembers(q = "", user?: AuthUser): Promise<Member[]> {
-    assertStaff(user);
+  async listMembers(q = "", user?: AuthUser): Promise<MemberRecord[]> {
+    if (!user) throw new ApiError("Sign in to continue.", 401);
     const needle = q.trim().toLowerCase();
-    return loadDb()
-      .members.filter(
+    const db = loadDb();
+    const isStaff = user.isStaff || user.isSuperuser;
+
+    if (isStaff) {
+      return db.members
+        .filter(
+          (member) =>
+            !needle ||
+            textMatch(member.name, needle) ||
+            textMatch(member.email, needle) ||
+            textMatch(member.phone, needle),
+        )
+        .sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    return db.members
+      .map((member) => {
+        const sports = new Set(
+          db.sessionEnrollments
+            .filter((record) => record.member_id === member.member_id)
+            .map((record) =>
+              db.trainingSessions.find(
+                (session) => session.session_id === record.session_id,
+              )?.sport_name,
+            )
+            .filter((sport): sport is string => Boolean(sport)),
+        );
+        return { name: member.name, sports: [...sports].sort() };
+      })
+      .filter(
         (member) =>
           !needle ||
           textMatch(member.name, needle) ||
-          textMatch(member.email, needle) ||
-          textMatch(member.phone, needle),
+          member.sports.some((sport) => textMatch(sport, needle)),
       )
       .sort((a, b) => a.name.localeCompare(b.name));
   },

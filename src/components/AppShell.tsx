@@ -15,14 +15,14 @@ const primaryLinks: NavItem[] = [
   { to: "/dashboard", label: "Dashboard", icon: "bi-grid-1x2-fill" },
 ];
 const directoryLinks: NavItem[] = [
-  { to: "/members", label: "Members", icon: "bi-people-fill", staffOnly: true },
+  { to: "/members", label: "Members", icon: "bi-people-fill" },
   { to: "/coaches", label: "Coaches", icon: "bi-person-badge-fill" },
   { to: "/staff", label: "Staff", icon: "bi-person-workspace", staffOnly: true },
 ];
 const facilityLinks: NavItem[] = [
   { to: "/sports", label: "Sports", icon: "bi-dribbble" },
   { to: "/facilities", label: "Facilities", icon: "bi-building-fill" },
-  { to: "/equipment", label: "Equipment", icon: "bi-tools" },
+  { to: "/equipment", label: "Equipment", icon: "bi-tools", staffOnly: true },
 ];
 const scheduleLinks: NavItem[] = [
   {
@@ -65,7 +65,7 @@ const titleByPath: Record<string, string> = {
 
 const descriptionByPath: Record<string, string> = {
   "/dashboard": "Club overview and live operations",
-  "/members": "Member directory, profiles and contact details",
+  "/members": "Member names and recorded sports",
   "/coaches": "Coach profiles, illustrative parameters and current club records",
   "/staff": "Club staff directory and roles",
   "/sports": "Sports programmes offered by the club",
